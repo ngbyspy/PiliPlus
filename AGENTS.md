@@ -1,5 +1,9 @@
 # PiliPlus-SPY source
 
+## Latest multi-platform build order (2026-12-07)
+
+When an authorized request includes IPA and local packages, submit IPA FIRST, then build Android APK and Windows portable while the cloud build runs. Never wait for local builds to finish before submitting IPA. Do not monitor or download cloud results until the user reports them or asks. Do not interpret old stop-after-push wording as permission to abandon other authorized local builds; finish those after submission. For IPA-only tasks, end after submission. This is the user's explicit latest instruction.
+
 Read the parent PiliPlusAbout/AGENTS.md when available. This Flutter source is shared by the stable development checkout (`PiliPlus-personal-kit`, `spy/dev`) and distributable checkout (`PiliPlus-SPY`, `spy/main`). Work on features in spy/dev and promote validated changes through Git. Keep incomplete experiments off spy/main. The initial consolidated SPY baseline is authorized by the user's 2026-11-18 reorganization request.
 
 The original watchroom behavior has user acceptance on Android, Windows and iPad. Maintain it in `lib/features/watchroom` and `test/watchroom`. Do not regenerate the application from the historical personal/main injection kit. Build staging, SDK patches and generated dependency copies are machine-local; use `tool/spy/build.ps1` with the repository-pinned Flutter SDK.

@@ -36,6 +36,7 @@ mixin BlockConfigMixin {
 }
 
 mixin BlockMixin on GetxController {
+  int _blockQueryGeneration = 0;
   int? _lastBlockPos;
   BlockConfigMixin get blockConfig;
   StreamSubscription<Duration>? _blockListener;
@@ -65,7 +66,14 @@ mixin BlockMixin on GetxController {
   }) async {
     resetBlock();
 
-    final result = await SponsorBlock.getSkipSegments(bvid: bvid, cid: cid);
+    final generation = _blockQueryGeneration;
+    bool isCurrent() => !isClosed && generation == _blockQueryGeneration;
+    final result = await SponsorBlock.getSkipSegmentsForPlayback(
+      bvid: bvid,
+      cid: cid,
+      isCurrent: isCurrent,
+    );
+    if (!isCurrent() || _segmentList.isNotEmpty) return;
     switch (result) {
       case Success<List<SegmentItemModel>>(:final response):
         handleSBData(response);
@@ -444,6 +452,7 @@ mixin BlockMixin on GetxController {
   }
 
   void resetBlock() {
+    _blockQueryGeneration++;
     cancelBlockListener();
     _lastBlockPos = null;
     videoLabel?.value = '';

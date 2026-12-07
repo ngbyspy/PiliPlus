@@ -59,19 +59,39 @@ abstract final class SponsorBlock {
     required String bvid,
     required int cid,
     required bool Function() isCurrent,
+    void Function(List<SegmentItemModel>)? onUpdate,
   }) async {
     final result = await getSkipSegments(bvid: bvid, cid: cid);
+    if (result case Success<List<SegmentItemModel>>(:final response)
+        when isCurrent()) {
+      onUpdate?.call(response);
+    }
     if (!isCurrent() ||
         !AdSkipAnalysisClient.supports(blockServer) ||
-        result is! Error ||
-        result.code != 404) {
+        (result is Error && result.code != 404) ||
+        (result is! Error && onUpdate == null)) {
       return result;
     }
-    final ready = await AdSkipAnalysisClient(
-      dio: Request.dio,
-      server: blockServer,
-      token: Pref.blockUserID,
-    ).waitForResult(bvid: bvid, cid: cid, isCurrent: isCurrent);
+    Future<void> refresh() async {
+      if (!isCurrent()) return;
+      final latest = await getSkipSegments(bvid: bvid, cid: cid);
+      if (latest case Success<List<SegmentItemModel>>(:final response)
+          when isCurrent()) {
+        onUpdate?.call(response);
+      }
+    }
+
+    final ready =
+        await AdSkipAnalysisClient(
+          dio: Request.dio,
+          server: blockServer,
+          token: Pref.blockUserID,
+        ).waitForResult(
+          bvid: bvid,
+          cid: cid,
+          isCurrent: isCurrent,
+          onRevision: onUpdate == null ? null : refresh,
+        );
     return ready && isCurrent()
         ? getSkipSegments(bvid: bvid, cid: cid)
         : result;

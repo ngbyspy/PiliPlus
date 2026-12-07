@@ -126,4 +126,56 @@ void main() {
     );
     expect(AdSkipAnalysisClient.supports('http://ngby.top/bili-skip'), isFalse);
   });
+
+  test(
+    'partial revisions arrive before completion and duplicates do not refresh',
+    () async {
+      var poll = 0;
+      final seen = <int>[];
+      final adapter = _Adapter((request) {
+        if (request.method == 'POST') {
+          expect((request.data as Map)['watch'], isTrue);
+          return '{"id":"$jobId","state":"leased","resultRevision":1}';
+        }
+        poll++;
+        return poll == 1
+            ? '{"id":"$jobId","state":"leased","resultRevision":1}'
+            : '{"id":"$jobId","state":"done","resultRevision":2}';
+      });
+      expect(
+        await client(adapter).waitForResult(
+          bvid: 'BV14741127BN',
+          cid: 11,
+          isCurrent: () => true,
+          onRevision: () async {
+            seen.add(poll);
+          },
+        ),
+        isTrue,
+      );
+      expect(seen, [0, 2]);
+    },
+  );
+
+  test(
+    'changing video while fetching a partial result prevents further polling',
+    () async {
+      var active = true;
+      final adapter = _Adapter(
+        (_) => '{"id":"$jobId","state":"leased","resultRevision":1}',
+      );
+      expect(
+        await client(adapter).waitForResult(
+          bvid: 'BV14741127BN',
+          cid: 11,
+          isCurrent: () => active,
+          onRevision: () async {
+            active = false;
+          },
+        ),
+        isFalse,
+      );
+      expect(adapter.requests.length, 1);
+    },
+  );
 }

@@ -72,6 +72,9 @@ mixin BlockMixin on GetxController {
       bvid: bvid,
       cid: cid,
       isCurrent: isCurrent,
+      onUpdate: (segments) {
+        if (isCurrent()) handleSBData(segments);
+      },
     );
     if (!isCurrent() || _segmentList.isNotEmpty) return;
     switch (result) {
@@ -149,7 +152,11 @@ mixin BlockMixin on GetxController {
               .where(
                 (item) =>
                     blockConfig.enableList.contains(item.category) &&
-                    item.segment[1] >= item.segment[0],
+                    item.segment[1] >= item.segment[0] &&
+                    !_segmentList.any(
+                      (existing) =>
+                          existing.uuid == item.uuid && item.uuid.isNotEmpty,
+                    ),
               )
               .map(
                 (item) {
@@ -168,6 +175,7 @@ mixin BlockMixin on GetxController {
         );
 
         // _segmentProgressList
+        segmentProgressList.clear();
         segmentProgressList.addAll(
           _segmentList.map((e) {
             double start = (e.segment.$1 / duration).clamp(0.0, 1.0);

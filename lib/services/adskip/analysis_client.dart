@@ -36,12 +36,18 @@ class AdSkipAnalysisClient {
     required String bvid,
     required int cid,
     required bool Function() isCurrent,
+    Future<void> Function()? onRevision,
   }) async {
     if (!isCurrent() || token.length < 32) return false;
     try {
       final response = await dio.post<dynamic>(
         '$server/v1/jobs',
-        data: {'bvid': bvid, 'cid': cid.toString(), 'duration': 0},
+        data: {
+          'bvid': bvid,
+          'cid': cid.toString(),
+          'duration': 0,
+          if (onRevision != null) 'watch': true,
+        },
         options: _options,
       );
       if (!isCurrent() || response.statusCode != 200) return false;
@@ -53,7 +59,14 @@ class AdSkipAnalysisClient {
         return false;
       }
       final deadline = DateTime.now().add(maxWait);
+      var lastRevision = 0;
       while (isCurrent()) {
+        final revision = job['resultRevision'];
+        if (onRevision != null && revision is int && revision > lastRevision) {
+          lastRevision = revision;
+          await onRevision();
+          if (!isCurrent()) return false;
+        }
         if (job['state'] == 'done') return true;
         if (job['state'] != 'queued' && job['state'] != 'leased') return false;
         if (DateTime.now().isAfter(deadline)) return false;

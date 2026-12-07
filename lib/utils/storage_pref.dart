@@ -348,10 +348,18 @@ abstract final class Pref {
   static bool get blockToast =>
       _setting.get(SettingBoxKey.blockToast, defaultValue: true);
 
-  static String get blockServer => _setting.get(
-    SettingBoxKey.blockServer,
-    defaultValue: HttpString.sponsorBlockBaseUrl,
-  );
+  static String get blockServer {
+    final String server = _setting.get(
+      SettingBoxKey.blockServer,
+      defaultValue: HttpString.sponsorBlockBaseUrl,
+    );
+    return const {
+          'https://www.bsbsb.top',
+          'https://bsbsb.top',
+        }.contains(server.replaceFirst(RegExp(r'/+$'), ''))
+        ? HttpString.sponsorBlockBaseUrl
+        : server;
+  }
 
   static bool get blockTrack =>
       _setting.get(SettingBoxKey.blockTrack, defaultValue: !kDebugMode);

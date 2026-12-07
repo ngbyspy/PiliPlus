@@ -9,6 +9,7 @@ import 'package:PiliPlus/models/common/sponsor_block/post_segment_model.dart';
 import 'package:PiliPlus/models/common/sponsor_block/segment_type.dart';
 import 'package:PiliPlus/models_new/sponsor_block/segment_item.dart';
 import 'package:PiliPlus/models_new/sponsor_block/user_info.dart';
+import 'package:PiliPlus/services/adskip/analysis_client.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:dio/dio.dart';
@@ -52,6 +53,49 @@ abstract final class SponsorBlock {
   }
 
   static String _api(String url) => '$blockServer/api/$url';
+
+  static Future<LoadingState<List<SegmentItemModel>>>
+  getSkipSegmentsForPlayback({
+    required String bvid,
+    required int cid,
+    required bool Function() isCurrent,
+    void Function(List<SegmentItemModel>)? onUpdate,
+  }) async {
+    final result = await getSkipSegments(bvid: bvid, cid: cid);
+    if (result case Success<List<SegmentItemModel>>(:final response)
+        when isCurrent()) {
+      onUpdate?.call(response);
+    }
+    if (!isCurrent() ||
+        !AdSkipAnalysisClient.supports(blockServer) ||
+        (result is Error && result.code != 404) ||
+        (result is! Error && onUpdate == null)) {
+      return result;
+    }
+    Future<void> refresh() async {
+      if (!isCurrent()) return;
+      final latest = await getSkipSegments(bvid: bvid, cid: cid);
+      if (latest case Success<List<SegmentItemModel>>(:final response)
+          when isCurrent()) {
+        onUpdate?.call(response);
+      }
+    }
+
+    final ready =
+        await AdSkipAnalysisClient(
+          dio: Request.dio,
+          server: blockServer,
+          token: Pref.blockUserID,
+        ).waitForResult(
+          bvid: bvid,
+          cid: cid,
+          isCurrent: isCurrent,
+          onRevision: onUpdate == null ? null : refresh,
+        );
+    return ready && isCurrent()
+        ? getSkipSegments(bvid: bvid, cid: cid)
+        : result;
+  }
 
   static Future<LoadingState<List<SegmentItemModel>>> getSkipSegments({
     required String bvid,

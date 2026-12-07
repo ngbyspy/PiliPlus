@@ -138,6 +138,7 @@ void main() {
           return '{"id":"$jobId","state":"leased","resultRevision":1}';
         }
         poll++;
+        expect(request.queryParameters['watch'], 'true');
         return poll == 1
             ? '{"id":"$jobId","state":"leased","resultRevision":1}'
             : '{"id":"$jobId","state":"done","resultRevision":2}';

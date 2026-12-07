@@ -74,6 +74,7 @@ class AdSkipAnalysisClient {
         if (!isCurrent()) return false;
         final next = await dio.get<dynamic>(
           '$server/v1/jobs/$id',
+          queryParameters: onRevision == null ? null : {'watch': 'true'},
           options: _options,
         );
         if (!isCurrent() || next.statusCode != 200 || next.data is! Map) {

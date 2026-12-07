@@ -1,5 +1,9 @@
 # PiliPlus-SPY source
 
+## Advertisement skipping accepted for formal source (2026-12-07)
+
+The user has accepted the adskip-v2 feature and authorized promotion to spy/main. See tool/spy/accepted-adskip-v2.md for scope and provenance. Preserve the shared playback implementation, revision watching, stale-page cancellation, original SPY signing/versionCode565512 and Windows data directory. The separate native bar-width experiment remains on spy/dev. This source promotion does not request new packages, Actions queries or IPA downloads; native acceptance for this adskip feature is now user-passed. Older pending/dev-only adskip notes are historical.
+
 ## Latest multi-platform build order (2026-12-07)
 
 When an authorized request includes IPA and local packages, submit IPA FIRST, then build Android APK and Windows portable while the cloud build runs. Never wait for local builds to finish before submitting IPA. Do not monitor or download cloud results until the user reports them or asks. Do not interpret old stop-after-push wording as permission to abandon other authorized local builds; finish those after submission. For IPA-only tasks, end after submission. This is the user's explicit latest instruction.

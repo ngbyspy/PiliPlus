@@ -1,0 +1,236 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:PiliPlus/features/friend_room/model.dart';
+import 'package:PiliPlus/features/friend_room/session.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const media = FriendMedia(bvid: 'BV1xx411c7mD', cid: 123);
+
+Future<void> until(bool Function() condition) async {
+  final end = DateTime.now().add(const Duration(seconds: 4));
+  while (!condition()) {
+    if (DateTime.now().isAfter(end)) throw StateError('condition timed out');
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
+
+class FakeRoom {
+  late HttpServer server;
+  final sockets = <WebSocket>[];
+  final messages = <Map<String, dynamic>>[];
+  late Uri uri;
+  Future<void> start({bool host = false}) async {
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    uri = Uri.parse('http://127.0.0.1:${server.port}');
+    server.listen((request) async {
+      final socket = await WebSocketTransformer.upgrade(request);
+      sockets.add(socket);
+      socket.listen((dynamic raw) {
+        final data = Map<String, dynamic>.from(
+          jsonDecode(raw as String) as Map,
+        );
+        messages.add(data);
+        if (data['type'] == 'hello') {
+          send({
+            'type': 'welcome',
+            'host': host,
+            'room': '12345678',
+            'key': '012345abcdef',
+            if (host) 'resume': 'host-secret',
+          });
+        } else if (data['type'] == 'ping') {
+          send({'type': 'pong', 'clientTime': data['clientTime']});
+        }
+      });
+    });
+  }
+
+  void send(Map<String, dynamic> data) => sockets.last.add(
+    jsonEncode({
+      'v': 1,
+      'serverTime': DateTime.now().millisecondsSinceEpoch,
+      ...data,
+    }),
+  );
+  void state({
+    int seq = 1,
+    FriendMedia video = media,
+    int position = 12000,
+    bool playing = true,
+    bool online = true,
+    double rate = 1.5,
+  }) => send({
+    'type': 'state',
+    'seq': seq,
+    'media': video.toJson(),
+    'positionMs': position,
+    'playing': playing,
+    'hostOnline': online,
+    'rate': rate,
+    'members': 3,
+  });
+  Future<void> close() async {
+    for (final socket in sockets) {
+      await socket.close();
+    }
+    await server.close(force: true);
+  }
+}
+
+class FakePlayer {
+  Duration position = Duration.zero;
+  bool playing = false;
+  double rate = 1;
+  int plays = 0;
+  Completer<void>? seekGate;
+  FriendPlayer get value => FriendPlayer(
+    identity: 'page',
+    media: media,
+    position: () => position,
+    playing: () => playing,
+    rate: () => rate,
+    ready: () => true,
+    play: () async {
+      playing = true;
+      plays++;
+    },
+    pause: () async {
+      playing = false;
+    },
+    setRate: (v) async {
+      rate = v;
+    },
+    seek: (v) async {
+      position = v;
+      await seekGate?.future;
+    },
+  );
+}
+
+void main() {
+  test(
+    'guest follows seek, speed and pause without publishing an echo',
+    () async {
+      final room = FakeRoom();
+      await room.start();
+      final player = FakePlayer();
+      final session = FriendSession(openMedia: (_) async {});
+      addTearDown(() async {
+        await session.dispose();
+        await room.close();
+      });
+      session.bind(player.value);
+      await session.join(
+        FriendInvite(room.uri, '12345678', '012345abcdef'),
+        '安卓',
+      );
+      await until(() => session.connected);
+      room.state();
+      await until(() => player.playing);
+      expect(player.rate, 1.5);
+      expect(player.position.inMilliseconds, inInclusiveRange(12000, 12500));
+      room.state(seq: 2, playing: false, position: 24000);
+      await until(
+        () => !player.playing && player.position.inMilliseconds == 24000,
+      );
+      session.observe();
+      expect(room.messages.where((m) => m['type'] == 'publish'), isEmpty);
+    },
+  );
+  test(
+    'old revisions are ignored and leaving cancels an in-flight seek',
+    () async {
+      final room = FakeRoom();
+      await room.start();
+      final player = FakePlayer()..seekGate = Completer<void>();
+      final session = FriendSession(openMedia: (_) async {});
+      addTearDown(() async {
+        await session.dispose();
+        await room.close();
+      });
+      session.bind(player.value);
+      await session.join(
+        FriendInvite(room.uri, '12345678', '012345abcdef'),
+        'iPad',
+      );
+      await until(() => session.connected);
+      room.state(seq: 3);
+      await until(() => player.position.inMilliseconds > 0);
+      room.state(seq: 2, position: 0);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(session.snapshot!.seq, 3);
+      await session.leave();
+      player.seekGate!.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(player.plays, 0);
+      expect(session.active, isFalse);
+    },
+  );
+  test(
+    'host sends the current media and guests open a changed CID once',
+    () async {
+      final room = FakeRoom();
+      await room.start(host: true);
+      final player = FakePlayer()..position = const Duration(seconds: 30);
+      final host = FriendSession(openMedia: (_) async {});
+      addTearDown(() async {
+        await host.dispose();
+        await room.close();
+      });
+      host.bind(player.value);
+      await host.create(room.uri, 'Windows');
+      await until(() => room.messages.any((m) => m['type'] == 'publish'));
+      final sent = room.messages.firstWhere((m) => m['type'] == 'publish');
+      expect((sent['media'] as Map)['cid'], 123);
+      expect(sent['positionMs'], 30000);
+      expect(sent.keys.any((k) => k.toLowerCase().contains('cookie')), isFalse);
+      player.rate = 16;
+      host.observe();
+      expect(host.error, contains('0.25～4'));
+      expect(host.connected, isTrue);
+      player.rate = 2;
+      host.observe();
+      await until(
+        () =>
+            room.messages.any((m) => m['type'] == 'publish' && m['rate'] == 2),
+      );
+    },
+  );
+  test('guest reconnects and resets follow for retry, with one navigation per media', () async {
+    final room = FakeRoom();
+    await room.start();
+    final opened = <String>[];
+    final session = FriendSession(
+      openMedia: (m) async => opened.add(m.identity),
+    );
+    addTearDown(() async {
+      await session.dispose();
+      await room.close();
+    });
+    await session.join(
+      FriendInvite(room.uri, '12345678', '012345abcdef'),
+      '好友',
+    );
+    await until(() => session.connected);
+    room.state();
+    await until(() => opened.length == 1);
+    room.state(seq: 2);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(opened.length, 1);
+    await session.setFollow(false);
+    room.state(
+      seq: 3,
+      video: const FriendMedia(bvid: 'BV1xx411c7mD', cid: 456),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(opened.length, 1);
+    await session.setFollow(true);
+    expect(opened.last, 'BV1xx411c7mD:456');
+    await room.sockets.last.close();
+    await until(() => !session.connected);
+    await until(() => session.connected && room.sockets.length == 2);
+    expect(session.active, isTrue);
+  });
+}

@@ -61,6 +61,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:get/get.dart';
 import 'package:PiliPlus/features/watchroom/piliplus_adapter.dart';
+import 'package:PiliPlus/features/friend_room/adapter.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
@@ -750,6 +751,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     int? rotate,
   }) async {
     try {
+      FriendRoomAdapter.instance.onPlayerExit(this);
       _processing = true;
       this.isLive = isLive;
       _videoType = videoType ?? VideoType.ugc;
@@ -1093,6 +1095,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           element(playing ? .playing : .paused);
         }
         WatchroomAdapter.instance.observeNativeState(this);
+        FriendRoomAdapter.instance.observe(this);
 
         final seconds = videoPlayerController!.state.position.inSeconds;
         if (seconds != 0) {
@@ -1230,6 +1233,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       await _videoPlayerController?.seek(position);
       _updateIOSPip(position);
       WatchroomAdapter.instance.observe(this, 'seek');
+      FriendRoomAdapter.instance.observe(this);
     } catch (e) {
       if (kDebugMode) debugPrint('seek failed: $e');
     }
@@ -1263,6 +1267,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       if (request != _speedRequest || player != videoPlayerController) return;
     }
     if (!isLive) _playbackSpeed.value = speed;
+    if (!temporary) FriendRoomAdapter.instance.observe(this);
     _updatePlaybackState();
     if (danmakuController != null) {
       try {
@@ -1291,6 +1296,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
     playerStatus = .playing;
     WatchroomAdapter.instance.observe(this, 'play');
+    FriendRoomAdapter.instance.observe(this);
   }
 
   /// 暂停播放
@@ -1298,6 +1304,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     await _videoPlayerController?.pause();
     playerStatus = .paused;
     WatchroomAdapter.instance.observe(this, 'pause');
+    FriendRoomAdapter.instance.observe(this);
 
     // 主动暂停时让出音频焦点
     if (!isInterrupt) {
@@ -1920,6 +1927,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   void onPopInvokedWithResult(bool didPop, Object? result) {
     if (didPop) {
       WatchroomAdapter.instance.onPlayerExit(this);
+      FriendRoomAdapter.instance.onPlayerExit(this);
       if (playerStatus.isPlaying) {
         pause();
       }

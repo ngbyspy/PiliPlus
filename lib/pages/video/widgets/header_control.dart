@@ -18,6 +18,7 @@ import 'package:PiliPlus/models/common/super_resolution_type.dart';
 import 'package:PiliPlus/models/common/video/base_quality.dart';
 import 'package:PiliPlus/models/common/video/cdn_type.dart';
 import 'package:PiliPlus/models/common/video/video_decode_type.dart';
+import 'package:PiliPlus/models/common/video/video_type.dart';
 import 'package:PiliPlus/models/video/play/url.dart';
 import 'package:PiliPlus/models_new/video/video_play_info/subtitle.dart';
 import 'package:PiliPlus/pages/common/common_intro_controller.dart';
@@ -63,6 +64,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:PiliPlus/features/watchroom/piliplus_adapter.dart';
+import 'package:PiliPlus/features/friend_room/adapter.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -1732,6 +1734,8 @@ class HeaderControlState extends State<HeaderControl>
                         videoDetailCtr.pgcIntroCtr.pgcItem.supportsWatchroom,
                     title: videoDetailCtr.pgcIntroCtr.pgcItem.title ?? '当前剧集',
                   ),
+                if (!isFileSource && videoDetailCtr.videoType != VideoType.pugv)
+                  FriendRoomAdapter.instance.entryButton(player: true),
                 // show current datetime
                 ...?timeBatteryWidgets,
                 if (PlatformUtils.isDesktop && !plPlayerController.isDesktopPip)

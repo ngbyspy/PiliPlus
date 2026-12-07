@@ -27,6 +27,7 @@ import 'package:PiliPlus/utils/storage.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:PiliPlus/features/watchroom/piliplus_adapter.dart';
+import 'package:PiliPlus/features/friend_room/adapter.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
@@ -209,6 +210,7 @@ class _MediaPageState extends CommonPageState<MinePage>
             icon: const Icon(Icons.settings_outlined),
           ),
           WatchroomAdapter.instance.entryButton(),
+          FriendRoomAdapter.instance.entryButton(),
           const SizedBox(width: 16),
         ],
       ),

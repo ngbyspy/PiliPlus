@@ -34,6 +34,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:PiliPlus/features/watchroom/piliplus_adapter.dart';
+import 'package:PiliPlus/features/friend_room/adapter.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class PiliScheme {
@@ -119,6 +120,12 @@ abstract final class PiliScheme {
     final String path = uri.path;
 
     switch (scheme) {
+      case 'piliplus':
+        if (host == 'friend-room') {
+          FriendRoomAdapter.instance.open(invitation: uri.toString());
+          return true;
+        }
+        return false;
       case 'bilibili':
         switch (host) {
           case 'root':

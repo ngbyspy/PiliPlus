@@ -75,6 +75,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:get/get.dart';
 import 'package:PiliPlus/features/watchroom/piliplus_adapter.dart';
+import 'package:PiliPlus/features/friend_room/adapter.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart' hide Subtitle;
@@ -745,9 +746,19 @@ class VideoDetailController extends GetxController
     playerInit();
   }
 
+  FriendMedia? get _friendMedia => FriendRoomAdapter.mediaFor(
+    bvid: bvid,
+    cid: cid.value,
+    type: videoType,
+    epId: epId,
+    seasonId: seasonId,
+    title: args['title'] as String?,
+  );
+
   Future<void>? initPlayerIfNeeded(bool autoFullScreenFlag) {
     if (_autoPlay.value ||
         WatchroomAdapter.instance.shouldInitialize(epId) ||
+        FriendRoomAdapter.instance.initialState(_friendMedia) != null ||
         (plPlayerController.preInitPlayer && !plPlayerController.processing) &&
             (isFileSource
                 ? true
@@ -764,12 +775,16 @@ class VideoDetailController extends GetxController
     bool autoFullScreenFlag = false,
   }) async {
     Duration? seek = defaultST ?? playedTime;
+    FriendRoomAdapter.instance.suspend(heroTag);
+    final friendState = FriendRoomAdapter.instance.initialState(_friendMedia);
+    autoplay ??= friendState?.playing;
     WatchroomAdapter.instance.suspend(heroTag);
     autoplay ??= WatchroomAdapter.instance.initialPlaying(epId);
     seek = WatchroomAdapter.instance.startPosition(epId) ?? seek;
     if (seek == .zero) seek = null;
     seek ??= getFirstSegment();
     seek = WatchroomAdapter.instance.startPosition(epId) ?? seek;
+    seek = friendState?.position ?? seek;
     await plPlayerController.setDataSource(
       isFileSource
           ? FileSource(
@@ -804,6 +819,11 @@ class VideoDetailController extends GetxController
           seasonId: seasonId,
           player: plPlayerController,
         );
+        FriendRoomAdapter.instance.bind(
+          identity: heroTag,
+          media: isFileSource ? null : _friendMedia,
+          player: plPlayerController,
+        );
       },
       width: firstVideo.width,
       height: firstVideo.height,
@@ -812,6 +832,7 @@ class VideoDetailController extends GetxController
       rotate: _rotate,
     );
     WatchroomAdapter.instance.observeNativeState(plPlayerController);
+    FriendRoomAdapter.instance.observe(plPlayerController);
 
     if (isClosed) return;
 
@@ -1324,6 +1345,7 @@ class VideoDetailController extends GetxController
   void onClose() {
     cid.close();
     WatchroomAdapter.instance.suspend(heroTag);
+    FriendRoomAdapter.instance.suspend(heroTag);
     if (isFileSource) {
       cacheLocalProgress();
     }

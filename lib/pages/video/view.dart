@@ -75,6 +75,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:PiliPlus/features/watchroom/piliplus_adapter.dart';
+import 'package:PiliPlus/features/friend_room/adapter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 
@@ -245,6 +246,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     }
 
     if (status.isCompleted) {
+      // The host chooses the next part/video. A member's local repeat preference
+      // must not leave the room timeline at the end of the current item.
+      if (FriendRoomAdapter.instance.followsPlayer(plPlayerController)) return;
       try {
         if (videoDetailController
                 .steinEdgeInfo

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:PiliPlus/http/init.dart';
+import 'package:PiliPlus/features/friend_room/adapter.dart';
 import 'package:PiliPlus/http/search.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/utils/accounts.dart';
@@ -107,6 +108,9 @@ class WatchroomAdapter extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<RoomSession> _ensureSession() async {
+    if (FriendRoomAdapter.instance.session.active) {
+      throw const RoomApiException(-1, '请先退出好友房间，再使用 B 站官方放映室');
+    }
     final account = Accounts.main;
     if (!account.isLogin)
       throw const RoomApiException(-101, '请先登录 PiliPlus 主账号');

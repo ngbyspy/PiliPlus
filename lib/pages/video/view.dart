@@ -19,6 +19,7 @@ import 'package:PiliPlus/common/widgets/sliver/video_header.dart';
 import 'package:PiliPlus/common/widgets/svg/play_icon.dart';
 import 'package:PiliPlus/models/common/episode_panel_type.dart';
 import 'package:PiliPlus/models/common/pgc_episode_type.dart';
+import 'package:PiliPlus/models/common/video/video_type.dart';
 import 'package:PiliPlus/models_new/pgc/pgc_info_model/result.dart';
 import 'package:PiliPlus/models_new/video/video_tag/data.dart';
 import 'package:PiliPlus/pages/common/common_intro_controller.dart';
@@ -602,7 +603,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                       hitTestBehavior: .translucent,
                       controller: videoDetailController.tabCtr,
                       children: [
-                        if (_showWatchroomTab) _watchroomPanel,
+                        if (_showRoomTab) _roomPanel,
                         videoIntro(isHorizontal: false, needCtr: false),
                         if (videoDetailController.showReply)
                           videoReplyPanel(isNested: true),
@@ -813,7 +814,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                     child: tabBarView(
                       controller: videoDetailController.tabCtr,
                       children: [
-                        if (_showWatchroomTab) _watchroomPanel,
+                        if (_showRoomTab) _roomPanel,
                         videoIntro(
                           width: introWidth,
                           height: maxHeight,
@@ -877,7 +878,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                           child: tabBarView(
                             controller: videoDetailController.tabCtr,
                             children: [
-                              if (_showWatchroomTab) _watchroomPanel,
+                              if (_showRoomTab) _roomPanel,
                               if (videoDetailController.showReply)
                                 videoReplyPanel(),
                               if (_shouldShowSeasonPanel) seasonPanel,
@@ -966,7 +967,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                     child: tabBarView(
                       controller: videoDetailController.tabCtr,
                       children: [
-                        if (_showWatchroomTab) _watchroomPanel,
+                        if (_showRoomTab) _roomPanel,
                         if (videoDetailController.isFileSource)
                           localIntroPanel()
                         else if (showIntro)
@@ -1060,7 +1061,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   buildTabBar(needIndicator: false),
-                  if (_showWatchroomTab)
+                  if (_showRoomTab)
                     Expanded(child: _watchroomSquareTabs(bottomHeight))
                   else
                     Expanded(
@@ -1309,6 +1310,14 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   final List<String> _watchroomTabs = [];
   bool _watchroomRefreshPending = false;
+  bool _friendRoomVisible = false;
+
+  bool get _showFriendRoomTab =>
+      !videoDetailController.isFileSource &&
+      videoDetailController.videoType != VideoType.pugv &&
+      FriendRoomAdapter.instance.session.active;
+
+  bool get _showRoomTab => _showWatchroomTab || _showFriendRoomTab;
 
   bool get _showWatchroomTab =>
       !videoDetailController.isFileSource &&
@@ -1320,6 +1329,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       );
 
   void _attachWatchroomPage() {
+    _friendRoomVisible = _showFriendRoomTab;
+    FriendRoomAdapter.instance.addListener(_onFriendRoomChanged);
     WatchroomAdapter.instance
       ..attachPage(
         heroTag,
@@ -1330,9 +1341,18 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   }
 
   void _detachWatchroomPage() {
+    FriendRoomAdapter.instance.removeListener(_onFriendRoomChanged);
     WatchroomAdapter.instance
       ..removeListener(_onWatchroomChanged)
       ..detachPage(heroTag);
+  }
+
+  void _onFriendRoomChanged() {
+    // Playback snapshots update the panel itself, not the whole video page.
+    final visible = _showFriendRoomTab;
+    if (_friendRoomVisible == visible) return;
+    _friendRoomVisible = visible;
+    _onWatchroomChanged();
   }
 
   void _onWatchroomChanged() {
@@ -1401,12 +1421,14 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     );
   }
 
-  Widget get _watchroomPanel => WatchroomAdapter.instance.panel();
+  Widget get _roomPanel => _showWatchroomTab
+      ? WatchroomAdapter.instance.panel()
+      : FriendRoomAdapter.instance.panel();
 
   Widget _watchroomSquareTabs(double height) => tabBarView(
     controller: videoDetailController.tabCtr,
     children: [
-      _watchroomPanel,
+      _roomPanel,
       videoIntro(width: maxWidth, height: height),
       if (videoDetailController.showReply) videoReplyPanel(),
       if (_shouldShowSeasonPanel) seasonPanel,
@@ -1420,6 +1442,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   }) {
     final tabs = [
       if (_showWatchroomTab) '放映厅',
+      if (_showFriendRoomTab) '好友房间',
       if (showIntro)
         videoDetailController.isFileSource ? '离线视频' : introText ?? '简介',
       if (videoDetailController.showReply) '评论',

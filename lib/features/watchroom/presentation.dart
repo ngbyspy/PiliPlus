@@ -9,6 +9,9 @@ abstract final class RoomTabs {
     if (next.isEmpty) return 0;
     if (next.contains('放映厅') && !previous.contains('放映厅'))
       return next.indexOf('放映厅');
+    if (next.contains('好友房间') && !previous.contains('好友房间')) {
+      return next.indexOf('好友房间');
+    }
     final selected = index >= 0 && index < previous.length
         ? previous[index]
         : null;

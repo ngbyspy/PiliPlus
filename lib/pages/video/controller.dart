@@ -425,6 +425,10 @@ class VideoDetailController extends GetxController
 
     sourceType = args['sourceType'] ?? SourceType.normal;
     isFileSource = sourceType == SourceType.file;
+    if (!isFileSource &&
+        FriendRoomAdapter.instance.shouldInitialize(_friendMedia)) {
+      _autoPlay.value = true;
+    }
     isPlayAll = sourceType != SourceType.normal && !isFileSource;
     if (isFileSource) {
       initFileSource(args['entry']);
@@ -758,7 +762,7 @@ class VideoDetailController extends GetxController
   Future<void>? initPlayerIfNeeded(bool autoFullScreenFlag) {
     if (_autoPlay.value ||
         WatchroomAdapter.instance.shouldInitialize(epId) ||
-        FriendRoomAdapter.instance.initialState(_friendMedia) != null ||
+        FriendRoomAdapter.instance.shouldInitialize(_friendMedia) ||
         (plPlayerController.preInitPlayer && !plPlayerController.processing) &&
             (isFileSource
                 ? true
@@ -775,8 +779,8 @@ class VideoDetailController extends GetxController
     bool autoFullScreenFlag = false,
   }) async {
     Duration? seek = defaultST ?? playedTime;
-    FriendRoomAdapter.instance.suspend(heroTag);
     final friendState = FriendRoomAdapter.instance.initialState(_friendMedia);
+    FriendRoomAdapter.instance.suspend(heroTag);
     autoplay ??= friendState?.playing;
     WatchroomAdapter.instance.suspend(heroTag);
     autoplay ??= WatchroomAdapter.instance.initialPlaying(epId);

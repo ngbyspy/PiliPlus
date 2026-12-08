@@ -59,6 +59,31 @@ class FriendSession {
   bool matches(FriendMedia media) =>
       active && snapshot?.media?.identity == media.identity;
 
+  bool shouldInitialize(FriendMedia? media) => active && media != null;
+
+  ({Duration? position, bool playing})? playbackFor(FriendMedia? media) {
+    if (!shouldInitialize(media)) return null;
+    if (!isHost && follow && matches(media!)) {
+      final state = snapshot!;
+      return (
+        position: connected
+            ? state.targetAt(serverNow)
+            : Duration(milliseconds: state.positionMs),
+        playing: connected && state.playing && state.hostOnline,
+      );
+    }
+    // A host entering a different video must initialize and play regardless of
+    // the ordinary autoplay preference. Reinitializing its current player (for
+    // example, changing quality) preserves an intentional pause.
+    final current = _player;
+    return (
+      position: null,
+      playing: current?.media.identity == media!.identity
+          ? current!.playing()
+          : true,
+    );
+  }
+
   void _notify() {
     if (!_changes.isClosed) _changes.add(null);
   }

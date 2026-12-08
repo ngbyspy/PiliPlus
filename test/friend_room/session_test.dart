@@ -110,6 +110,67 @@ class FakePlayer {
 }
 
 void main() {
+  test('room entry initializes new host videos while current pause survives quality reload', () async {
+    final room = FakeRoom();
+    await room.start(host: true);
+    final host = FriendSession(openMedia: (_) async {});
+    addTearDown(() async {
+      await host.dispose();
+      await room.close();
+    });
+    expect(host.shouldInitialize(media), isFalse);
+    expect(host.playbackFor(media), isNull);
+    await host.create(room.uri, '房主');
+    await until(() => host.connected);
+    expect(host.shouldInitialize(media), isTrue);
+    expect(host.playbackFor(media)!.playing, isTrue);
+    expect(host.playbackFor(media)!.position, isNull);
+    final player = FakePlayer();
+    host.bind(player.value);
+    expect(host.playbackFor(media)!.playing, isFalse);
+    expect(
+      host
+          .playbackFor(const FriendMedia(bvid: 'BV1xx411c7mD', cid: 456))!
+          .playing,
+      isTrue,
+    );
+    await host.leave();
+    expect(host.shouldInitialize(media), isFalse);
+    expect(host.playbackFor(media), isNull);
+  });
+
+  test('member initializes even a paused host video and uses the authoritative play state', () async {
+    final room = FakeRoom();
+    await room.start();
+    final guest = FriendSession(openMedia: (_) async {});
+    addTearDown(() async {
+      await guest.dispose();
+      await room.close();
+    });
+    await guest.join(FriendInvite(room.uri, '12345678', '012345abcdef'), '成员');
+    await until(() => guest.connected);
+    room.state(playing: false, position: 45000);
+    await until(() => guest.snapshot != null);
+    expect(guest.shouldInitialize(media), isTrue);
+    expect(guest.playbackFor(media)!.playing, isFalse);
+    expect(guest.playbackFor(media)!.position, const Duration(seconds: 45));
+    room.state(seq: 2, playing: true, position: 60000);
+    await until(() => guest.snapshot?.seq == 2);
+    expect(guest.playbackFor(media)!.playing, isTrue);
+    expect(
+      guest.playbackFor(media)!.position!.inMilliseconds,
+      greaterThanOrEqualTo(60000),
+    );
+    await guest.setFollow(false);
+    expect(
+      guest
+          .playbackFor(const FriendMedia(bvid: 'BV1xx411c7mD', cid: 456))!
+          .playing,
+      isTrue,
+    );
+    expect(guest.shouldInitialize(null), isFalse);
+  });
+
   test(
     'guest follows seek, speed and pause without publishing an echo',
     () async {

@@ -17,6 +17,7 @@ export 'model.dart';
 
 class FriendRoomAdapter extends ChangeNotifier {
   static final instance = FriendRoomAdapter._();
+  static const entryRoute = '/friend-room';
   late final FriendSession session;
   PlPlayerController? _player;
   String? _identity, _remoteTarget;
@@ -64,7 +65,7 @@ class FriendRoomAdapter extends ChangeNotifier {
   void open({String? invitation}) {
     Get.to<void>(
       () => FriendRoomPage(invitation: invitation),
-      routeName: '/friend-room',
+      routeName: entryRoute,
       preventDuplicates: true,
     );
   }
@@ -82,21 +83,12 @@ class FriendRoomAdapter extends ChangeNotifier {
     ),
   );
 
-  ({Duration position, bool playing})? initialState(FriendMedia? media) {
-    if (media == null ||
-        !session.active ||
-        !session.connected ||
-        session.isHost ||
-        !session.follow ||
-        !session.matches(media)) {
-      return null;
-    }
-    final state = session.snapshot!;
-    return (
-      position: state.targetAt(session.serverNow),
-      playing: state.playing && state.hostOnline,
-    );
-  }
+  bool shouldInitialize(FriendMedia? media) => session.shouldInitialize(media);
+
+  ({Duration? position, bool playing})? initialState(FriendMedia? media) =>
+      session.playbackFor(media);
+
+  Widget panel() => const FriendRoomPanel(embedded: true);
 
   void bind({
     required String identity,
@@ -160,7 +152,9 @@ class FriendRoomAdapter extends ChangeNotifier {
     final progress = session.snapshot
         ?.targetAt(session.serverNow)
         .inMilliseconds;
-    final off = Get.currentRoute == '/videoV';
+    // The first room entry is replaced by its player, so Back does not reveal
+    // another copy of the room beneath the embedded room tab.
+    final off = Get.currentRoute == '/videoV' || Get.currentRoute == entryRoute;
     // Navigation Futures complete when a route is popped, not when it is ready.
     // Binding and media identity, rather than route completion, drive sync.
     if (media.kind == 'pgc') {

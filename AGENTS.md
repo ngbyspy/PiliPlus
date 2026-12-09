@@ -1,5 +1,9 @@
 # PiliPlus-SPY source
 
+## iPad tab sizing and navigation modes (2026-12-09)
+
+Source-only change on spy/dev: iPad UITabBar now overrides only its own size classes to compact horizontal / regular vertical, retaining icon-above-label layout across window resizing. Appearance setting mainNavigationMode offers automatic / always bottom / always sidebar, requires restart and falls back to the old useSideBar preference. Main/Home share the same layout rule so wide bottom mode retains search/message/avatar controls. Existing glass optics, Android native rendering and package identities are unchanged. See docs/navigation-glass-feasibility.md for native-sidebar and Windows research; Windows Impeller is supported by the pinned SDK but remains explicitly disabled in this app. No native sidebar implementation or Windows renderer change is included. Focused analysis and 39 navigation/material tests passed; actual iPad UIKit sizing still needs Xcode build/device acceptance. No APK/IPA/Windows build, cloud monitoring, device operation or formal promotion was requested; future builds remain user-run by default.
+
 ## Advertisement skipping accepted for formal source (2026-12-07)
 
 The user has accepted the adskip-v2 feature and authorized promotion to spy/main. See tool/spy/accepted-adskip-v2.md for scope and provenance. Preserve the shared playback implementation, revision watching, stale-page cancellation, original SPY signing/versionCode565512 and Windows data directory. The separate native bar-width experiment remains on spy/dev. This source promotion does not request new packages, Actions queries or IPA downloads; native acceptance for this adskip feature is now user-passed. Older pending/dev-only adskip notes are historical.

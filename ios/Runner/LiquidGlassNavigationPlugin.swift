@@ -59,6 +59,12 @@ private final class GlassNavigationHost: UIView {
     backgroundColor = .clear
     isOpaque = false
     bar.isTranslucent = true
+    if #available(iOS 17.0, *), UIDevice.current.userInterfaceIdiom == .pad {
+      // Keep icon-above-label tabs when an iPad window becomes regular-width.
+      // Scope the traits to this bar; Flutter's responsive layout is unchanged.
+      bar.traitOverrides.horizontalSizeClass = .compact
+      bar.traitOverrides.verticalSizeClass = .regular
+    }
     // Retain system materials, including Reduce Transparency/Motion behavior.
     // An opaque background or an extra blur would defeat the native glass.
     addSubview(bar)

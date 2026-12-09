@@ -6,6 +6,7 @@ import 'package:PiliPlus/common/widgets/gesture/horizontal_drag_gesture_recogniz
 import 'package:PiliPlus/common/widgets/pair.dart';
 import 'package:PiliPlus/http/constants.dart';
 import 'package:PiliPlus/models/common/bar_hide_type.dart';
+import 'package:PiliPlus/models/common/main_navigation_mode.dart';
 import 'package:PiliPlus/models/common/dynamic/dynamic_badge_mode.dart';
 import 'package:PiliPlus/models/common/dynamic/dynamics_type.dart';
 import 'package:PiliPlus/models/common/dynamic/up_panel_position.dart';
@@ -740,8 +741,14 @@ abstract final class Pref {
   static bool get enableSearchWord =>
       _setting.get(SettingBoxKey.enableSearchWord, defaultValue: false);
 
+  static MainNavigationMode get mainNavigationMode =>
+      MainNavigationMode.fromPreferences(
+        _setting.get(SettingBoxKey.mainNavigationMode),
+        _setting.get(SettingBoxKey.useSideBar, defaultValue: false) == true,
+      );
+
   static bool get useSideBar =>
-      _setting.get(SettingBoxKey.useSideBar, defaultValue: false);
+      mainNavigationMode == MainNavigationMode.sideBar;
 
   static bool get hideSideBarLabel =>
       _setting.get(SettingBoxKey.hideSideBarLabel, defaultValue: false);

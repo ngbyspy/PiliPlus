@@ -110,7 +110,7 @@ try {
     $paths += @('lib/services/adskip','lib/http/sponsor_block.dart','lib/pages/sponsor_block/block_mixin.dart','test/adskip')
     $paths += @('lib/features/friend_room','test/friend_room','lib/pages/whisper_detail/widget/chat_item.dart')
     Invoke-SpyNative $sdk.executable (@('analyze','--no-pub','--no-fatal-infos') + ($paths | Select-Object -Unique)) $context.source
-    Invoke-SpyNative $sdk.executable @('test','--no-pub','test/watchroom','test/friend_room','test/services','test/pages/setting','test/common/widgets','test/pages/common','test/plugin/pl_player','test/adskip','test/utils/dynamic_share_test.dart','test/utils/soft_dynamic_colors_test.dart','test/utils/advanced_materials_test.dart','test/utils/video_quality_select_test.dart','test/release_identity_test.dart') $context.source
+    Invoke-SpyNative $sdk.executable @('test','--no-pub','test/watchroom','test/friend_room','test/services','test/pages/setting','test/common/widgets','test/pages/common','test/plugin/pl_player','test/adskip','test/utils/dynamic_share_test.dart','test/utils/soft_dynamic_colors_test.dart','test/utils/advanced_materials_test.dart','test/utils/video_quality_select_test.dart','test/utils/main_navigation_mode_test.dart','test/release_identity_test.dart') $context.source
     $report.validation = @{analysis=$true;tests=$true}
     if ($ValidateOnly) { $report.configuration='validation-only'; Write-SpyJson $report $reportPath; return }
     $defines = Join-Path $context.source '.spy-build/release-defines.json'

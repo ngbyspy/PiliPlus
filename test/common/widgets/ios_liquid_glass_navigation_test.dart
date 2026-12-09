@@ -160,6 +160,40 @@ void main() {
     expect(capabilityCalls, 1);
   });
 
+  glassTest(
+    'window resizing preserves native view, selection and measured height',
+    (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      tester.view.physicalSize = const Size(1024, 1366);
+      await tester.pumpWidget(app(selected: 2));
+      await tester.pumpAndSettle();
+      await event('metrics', {'height': 88.0});
+      await tester.pump();
+      for (final size in const [
+        Size(1366, 1024),
+        Size(801, 800),
+        Size(800, 801),
+        Size(320, 768),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        final barSize = tester.getSize(find.byType(UiKitView));
+        expect(barSize.height, 88);
+        expect(barSize.width, lessThanOrEqualTo(size.width - 16));
+        expect(created, hasLength(1));
+        expect(updates.last['selectedId'], 'mine');
+        expect(find.text('original navigation'), findsNothing);
+      }
+      await event('selected', {'id': 'home'});
+      expect(selections, [0]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   glassTest('system metrics resize safely and invalid heights are ignored', (
     tester,
   ) async {

@@ -17,6 +17,7 @@ import 'package:PiliPlus/models/common/bar_hide_type.dart';
 import 'package:PiliPlus/models/common/dynamic/dynamic_badge_mode.dart';
 import 'package:PiliPlus/models/common/dynamic/up_panel_position.dart';
 import 'package:PiliPlus/models/common/home_tab_type.dart';
+import 'package:PiliPlus/models/common/main_navigation_mode.dart';
 import 'package:PiliPlus/models/common/member/tab_type.dart';
 import 'package:PiliPlus/models/common/mine_tab_type.dart';
 import 'package:PiliPlus/models/common/msg/msg_unread_type.dart';
@@ -182,13 +183,21 @@ List<SettingsModel> get styleSettings => [
     defaultVal: Pref.horizontalScreen,
     onChanged: _onHorizontalScreenChanged,
   ),
-  const SwitchModel(
-    title: '改用侧边栏',
-    subtitle: '开启后底栏与顶栏被替换，且相关设置失效',
-    leading: Icon(Icons.chrome_reader_mode_outlined),
-    setKey: SettingBoxKey.useSideBar,
-    defaultVal: false,
-    needReboot: true,
+  PopupModel(
+    title: '导航栏模式',
+    leading: const Icon(Icons.chrome_reader_mode_outlined),
+    value: () => Pref.mainNavigationMode,
+    items: MainNavigationMode.values,
+    onSelected: (value, setState) {
+      GStorage.setting
+          .putAll({
+            SettingBoxKey.mainNavigationMode: value.name,
+            // Keep the previous setting meaningful when returning to older builds.
+            SettingBoxKey.useSideBar: value == MainNavigationMode.sideBar,
+          })
+          .whenComplete(setState);
+      SmartDialog.showToast('重启生效');
+    },
   ),
   const SwitchModel(
     title: '隐藏侧边栏文字',

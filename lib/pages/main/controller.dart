@@ -69,7 +69,8 @@ class MainController extends GetxController
   final androidGlassButtonTint = Pref.androidGlassButtonTint.obs;
   final androidGlassBarWidth = Pref.androidGlassBarWidth.obs;
   final androidNativeKyantNavigation = Pref.androidNativeKyantNavigation.obs;
-  final useSideBar = Pref.useSideBar;
+  final navigationMode = Pref.mainNavigationMode;
+  bool get useSideBar => navigationMode == .sideBar;
   final hideSideBarLabel = Pref.hideSideBarLabel;
   final mainTabBarView = Pref.mainTabBarView;
   late final optTabletNav = Pref.optTabletNav;

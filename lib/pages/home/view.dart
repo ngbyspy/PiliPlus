@@ -108,7 +108,9 @@ class _HomePageState extends CommonPageState<HomePage>
         ),
       ),
     );
-    if (_mainController.useSideBar || !MediaQuery.isPortraitOf(context)) {
+    if (!_mainController.navigationMode.useBottomBar(
+      MediaQuery.sizeOf(context),
+    )) {
       return layout(0, null);
     }
     return _buildTopBar(layout);

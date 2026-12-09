@@ -750,6 +750,12 @@ abstract final class Pref {
   static bool get useSideBar =>
       mainNavigationMode == MainNavigationMode.sideBar;
 
+  static bool get ipadGlassTabs =>
+      _setting.get(SettingBoxKey.ipadGlassTabs, defaultValue: false) == true;
+
+  static bool get ipadGlassSidebar =>
+      _setting.get(SettingBoxKey.ipadGlassSidebar, defaultValue: false) == true;
+
   static bool get hideSideBarLabel =>
       _setting.get(SettingBoxKey.hideSideBarLabel, defaultValue: false);
 

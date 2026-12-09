@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/widgets/ipad_glass_tab_bar.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/scroll_physics.dart' show tabBarView;
 import 'package:PiliPlus/pages/fan/view.dart';
@@ -65,12 +66,14 @@ class _ContactPageState extends State<ContactPage>
       ),
       body: Column(
         children: [
-          TabBar(
-            controller: _controller,
-            tabs: const [
-              Tab(text: '我的关注'),
-              Tab(text: '我的粉丝'),
-            ],
+          IpadGlassTabBar(
+            tabBar: TabBar(
+              controller: _controller,
+              tabs: const [
+                Tab(text: '我的关注'),
+                Tab(text: '我的粉丝'),
+              ],
+            ),
           ),
           Expanded(
             child: tabBarView(

@@ -8,6 +8,7 @@ import 'package:PiliPlus/common/widgets/floating_navigation_bar.dart';
 import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/ios_liquid_glass_navigation.dart';
+import 'package:PiliPlus/common/widgets/ipad_glass_buttons.dart';
 import 'package:PiliPlus/common/widgets/main_layout.dart';
 import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
 import 'package:PiliPlus/models/common/nav_bar_config.dart';
@@ -354,6 +355,109 @@ class _MainAppState extends PopScopeState<MainApp>
   }
 
   Widget _sideBar() {
+    final original = _originalSideBar();
+    if (_mainController.navigationBars.length <= 1) return original;
+    return IpadGlassFeature(
+      sidebar: true,
+      fallback: original,
+      builder: (context) {
+        final drawer =
+            MediaQuery.isTabletOf(context) && _mainController.optTabletNav;
+        final hidden = _mainController.hideSideBarLabel;
+        final width = (drawer && !hidden ? 130.0 : 80.0) + _padding.left;
+        final buttons = Obx(() {
+          final selected = _mainController.selectedIndex.value;
+          final count = _mainController.dynCount.value;
+          final bars = _mainController.navigationBars;
+          final fallback = Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (index, type) in bars.indexed)
+                TextButton(
+                  onPressed: () => _mainController.setIndex(index),
+                  child: hidden
+                      ? _buildIcon(type: type, selected: index == selected)
+                      : Text(type.label),
+                ),
+            ],
+          );
+          return SizedBox(
+            height: bars.length * (drawer || hidden ? 58.0 : 70.0),
+            child: IpadGlassButtonGroup(
+              vertical: true,
+              centered: true,
+              hideLabels: hidden,
+              stackedSymbols: !drawer,
+              fontSize: drawer ? 14 : 12,
+              padding: EdgeInsets.only(left: _padding.left),
+              items: [
+                for (final (index, type) in bars.indexed)
+                  IpadGlassButton(
+                    id: type.name,
+                    label: type.label,
+                    symbol: switch (type) {
+                      NavigationBarType.home =>
+                        index == selected ? 'house.fill' : 'house',
+                      NavigationBarType.dynamics =>
+                        index == selected
+                            ? 'play.rectangle.fill'
+                            : 'play.rectangle',
+                      NavigationBarType.mine =>
+                        index == selected
+                            ? 'person.crop.circle.fill'
+                            : 'person.crop.circle',
+                    },
+                    badge:
+                        type == NavigationBarType.dynamics &&
+                            count > 0 &&
+                            _mainController.dynamicBadgeMode != .hidden
+                        ? (_mainController.dynamicBadgeMode == .number
+                              ? '$count'
+                              : '•')
+                        : null,
+                  ),
+              ],
+              selectedId: bars[selected].name,
+              onSelected: (id) {
+                final index = bars.indexWhere((type) => type.name == id);
+                if (index >= 0) _mainController.setIndex(index);
+              },
+              fallback: fallback,
+            ),
+          );
+        });
+        final header = userAndSearchVertical();
+        return SizedBox(
+          width: width,
+          child: SafeArea(
+            right: false,
+            bottom: false,
+            child: drawer
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 25),
+                    child: Column(
+                      children: [
+                        Expanded(flex: 4, child: header),
+                        Expanded(flex: 5, child: Center(child: buttons)),
+                      ],
+                    ),
+                  )
+                : Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: header,
+                      ),
+                      Expanded(child: Center(child: buttons)),
+                    ],
+                  ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _originalSideBar() {
     if (_mainController.navigationBars.length > 1) {
       if (MediaQuery.isTabletOf(context) && _mainController.optTabletNav) {
         return Padding(

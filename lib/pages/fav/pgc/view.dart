@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/widgets/ipad_glass_tab_bar.dart';
 import 'package:PiliPlus/pages/fav/pgc/child_view.dart';
 import 'package:PiliPlus/pages/fav/pgc/controller.dart';
 import 'package:PiliPlus/utils/extension/scroll_controller_ext.dart';
@@ -46,45 +47,49 @@ class _FavPgcPageState extends State<FavPgcPage>
         Row(
           children: [
             Expanded(
-              child: TabBar(
-                overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-                splashFactory: NoSplash.splashFactory,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                controller: _tabController,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                dividerHeight: 0,
-                indicatorWeight: 0,
-                indicatorPadding: const EdgeInsets.symmetric(
-                  horizontal: 3,
-                  vertical: 8,
+              child: IpadGlassTabBar(
+                tabBar: TabBar(
+                  overlayColor: const WidgetStatePropertyAll(
+                    Colors.transparent,
+                  ),
+                  splashFactory: NoSplash.splashFactory,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  controller: _tabController,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  dividerHeight: 0,
+                  indicatorWeight: 0,
+                  indicatorPadding: const EdgeInsets.symmetric(
+                    horizontal: 3,
+                    vertical: 8,
+                  ),
+                  indicator: BoxDecoration(
+                    color: theme.colorScheme.secondaryContainer,
+                    borderRadius: const BorderRadius.all(Radius.circular(20)),
+                  ),
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  labelStyle:
+                      TabBarTheme.of(
+                        context,
+                      ).labelStyle?.copyWith(fontSize: 14) ??
+                      const TextStyle(fontSize: 14),
+                  labelColor: theme.colorScheme.onSecondaryContainer,
+                  unselectedLabelColor: theme.colorScheme.outline,
+                  tabs: const [
+                    Tab(text: '想看'),
+                    Tab(text: '在看'),
+                    Tab(text: '看过'),
+                  ],
+                  onTap: (index) {
+                    try {
+                      if (!_tabController.indexIsChanging) {
+                        Get.find<FavPgcController>(
+                          tag: '${widget.type}${index + 1}',
+                        ).scrollController.animToTop();
+                      }
+                    } catch (_) {}
+                  },
                 ),
-                indicator: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer,
-                  borderRadius: const BorderRadius.all(Radius.circular(20)),
-                ),
-                indicatorSize: TabBarIndicatorSize.tab,
-                labelStyle:
-                    TabBarTheme.of(
-                      context,
-                    ).labelStyle?.copyWith(fontSize: 14) ??
-                    const TextStyle(fontSize: 14),
-                labelColor: theme.colorScheme.onSecondaryContainer,
-                unselectedLabelColor: theme.colorScheme.outline,
-                tabs: const [
-                  Tab(text: '想看'),
-                  Tab(text: '在看'),
-                  Tab(text: '看过'),
-                ],
-                onTap: (index) {
-                  try {
-                    if (!_tabController.indexIsChanging) {
-                      Get.find<FavPgcController>(
-                        tag: '${widget.type}${index + 1}',
-                      ).scrollController.animToTop();
-                    }
-                  } catch (_) {}
-                },
               ),
             ),
             // TextButton(

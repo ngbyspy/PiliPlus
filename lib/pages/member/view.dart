@@ -1,3 +1,5 @@
+import 'package:PiliPlus/common/widgets/ipad_glass_tab_bar.dart';
+
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
@@ -147,13 +149,15 @@ class _MemberPageState extends State<MemberPage> {
                         if ((_userController.tab2?.length ?? 0) > 1)
                           SizedBox(
                             height: 45,
-                            child: TabBar(
-                              labelPadding: .zero,
-                              controller: _userController.tabController,
-                              tabs: _userController.tabs,
-                              onTap: _userController.onTapTab,
-                              dividerColor: theme.outline.withValues(
-                                alpha: 0.2,
+                            child: IpadGlassTabBar(
+                              tabBar: TabBar(
+                                labelPadding: .zero,
+                                controller: _userController.tabController,
+                                tabs: _userController.tabs,
+                                onTap: _userController.onTapTab,
+                                dividerColor: theme.outline.withValues(
+                                  alpha: 0.2,
+                                ),
                               ),
                             ),
                           ),

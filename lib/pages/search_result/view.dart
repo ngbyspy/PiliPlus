@@ -1,3 +1,5 @@
+import 'package:PiliPlus/common/widgets/ipad_glass_tab_bar.dart';
+import 'package:PiliPlus/common/widgets/ipad_glass_buttons.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/scroll_under_toolbar.dart';
 import 'package:PiliPlus/common/widgets/view_safe_area.dart';
@@ -104,54 +106,65 @@ class _SearchResultPageState extends State<SearchResultPage>
       ),
     );
     const tabPadding = EdgeInsets.only(top: 4, left: 8, right: 8);
-    final tabs = TabBar(
-      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-      splashFactory: NoSplash.splashFactory,
-      padding: tabPadding,
-      controller: _tabController,
-      tabs: SearchType.actives
-          .map(
-            (item) => Obx(
-              () {
-                int count = _searchResultController.count[item.index];
-                return Tab(
-                  text:
-                      '${item.label}${count != -1 ? ' ${count > 99 ? '99+' : count}' : ''}',
-                );
-              },
-            ),
-          )
-          .toList(),
-      isScrollable: true,
-      indicatorWeight: 0,
-      indicatorPadding: const EdgeInsets.symmetric(
-        horizontal: 3,
-        vertical: 8,
-      ),
-      indicator: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer,
-        borderRadius: const BorderRadius.all(Radius.circular(20)),
-      ),
-      indicatorSize: TabBarIndicatorSize.tab,
-      labelColor: theme.colorScheme.onSecondaryContainer,
-      labelStyle:
-          TabBarTheme.of(
-            context,
-          ).labelStyle?.copyWith(fontSize: 13) ??
-          const TextStyle(fontSize: 13),
-      dividerColor: Colors.transparent,
-      dividerHeight: 0,
-      unselectedLabelColor: theme.colorScheme.outline,
-      tabAlignment: TabAlignment.start,
-      onTap: (index) {
-        if (!_tabController.indexIsChanging) {
-          if (_searchResultController.toTopIndex.value == index) {
-            _searchResultController.toTopIndex.refresh();
-          } else {
-            _searchResultController.toTopIndex.value = index;
+    final tabs = IpadGlassTabBar(
+      reactiveItems: true,
+      itemsBuilder: () => SearchType.actives.map((item) {
+        final count = _searchResultController.count[item.index];
+        return IpadGlassButton(
+          id: item.name,
+          label:
+              '${item.label}${count != -1 ? ' ${count > 99 ? '99+' : count}' : ''}',
+        );
+      }).toList(),
+      tabBar: TabBar(
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        splashFactory: NoSplash.splashFactory,
+        padding: tabPadding,
+        controller: _tabController,
+        tabs: SearchType.actives
+            .map(
+              (item) => Obx(
+                () {
+                  int count = _searchResultController.count[item.index];
+                  return Tab(
+                    text:
+                        '${item.label}${count != -1 ? ' ${count > 99 ? '99+' : count}' : ''}',
+                  );
+                },
+              ),
+            )
+            .toList(),
+        isScrollable: true,
+        indicatorWeight: 0,
+        indicatorPadding: const EdgeInsets.symmetric(
+          horizontal: 3,
+          vertical: 8,
+        ),
+        indicator: BoxDecoration(
+          color: theme.colorScheme.secondaryContainer,
+          borderRadius: const BorderRadius.all(Radius.circular(20)),
+        ),
+        indicatorSize: TabBarIndicatorSize.tab,
+        labelColor: theme.colorScheme.onSecondaryContainer,
+        labelStyle:
+            TabBarTheme.of(
+              context,
+            ).labelStyle?.copyWith(fontSize: 13) ??
+            const TextStyle(fontSize: 13),
+        dividerColor: Colors.transparent,
+        dividerHeight: 0,
+        unselectedLabelColor: theme.colorScheme.outline,
+        tabAlignment: TabAlignment.start,
+        onTap: (index) {
+          if (!_tabController.indexIsChanging) {
+            if (_searchResultController.toTopIndex.value == index) {
+              _searchResultController.toTopIndex.refresh();
+            } else {
+              _searchResultController.toTopIndex.value = index;
+            }
           }
-        }
-      },
+        },
+      ),
     );
     final pages = SearchType.actives
         .map(

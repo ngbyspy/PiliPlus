@@ -31,6 +31,7 @@ import 'package:PiliPlus/pages/setting/slide_color_picker.dart';
 import 'package:PiliPlus/pages/setting/widgets/dual_slider_dialog.dart';
 import 'package:PiliPlus/pages/setting/widgets/glass_clarity_setting.dart';
 import 'package:PiliPlus/pages/setting/widgets/glass_bar_width_setting.dart';
+import 'package:PiliPlus/pages/setting/widgets/ipad_glass_settings.dart';
 import 'package:PiliPlus/pages/setting/widgets/multi_select_dialog.dart';
 import 'package:PiliPlus/pages/setting/widgets/ordered_multi_select_dialog.dart';
 import 'package:PiliPlus/pages/setting/widgets/select_dialog.dart';
@@ -305,6 +306,11 @@ List<SettingsModel> get styleSettings => [
           Get.find<MainController>().iosLiquidGlassNavigation.value = value;
         }
       },
+    ),
+  if (Platform.isIOS)
+    WidgetModel(
+      title: 'iPad 原生玻璃按钮',
+      builder: (_) => const IpadGlassSettings(),
     ),
   SwitchModel(
     title: '显示粉丝勋章',

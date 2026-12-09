@@ -1,5 +1,9 @@
 # PiliPlus-SPY source
 
+## PAUSED by user: iPad native glass buttons (2026-12-09)
+
+The user explicitly asked to stop and save because quota is low. Do not resume implementation, analysis, tests, builds or IPA operations until they ask to continue. FIRST read `../.state/ipad-glass-buttons-20261209/CHECKPOINT.md`. Current work is an unvalidated WIP: native UIKit glass button bridge, settings, sidebar and 13 selected TabBar adapters have been written; native compilation and software validation are not complete. Analysis session66465 and test session94235 were interrupted and ended with exit1 at the user's stop request; do not resume those sessions or treat the absence of errors as a pass. Dynamic-detail interaction tabs and live-area categories are EXCLUDED. Scope is only iPad/iPadOS26+, original in-place row/column layout, individual native buttons; Android/Windows/iPhone and existing bottom-bar optics are unchanged. No new IPA submission or monitoring occurred in this implementation turn; prior843fdf818 IPA remains awaiting user feedback. This checkpoint is local only, not formal promotion or a tested release.
+
 ## iPad-only native glass button research (2026-12-09, latest scope)
 
 Latest selection: the user adds search-result categories, UP profile/submission subcategories, video-detail tabs, following/fans/follow groups, and favorite PGC status/note subcategories to the iPad-only button plan. Live-area categories are excluded. Dynamic-detail interaction tabs (Repost/Comments/Likes) are still undecided pending explanation. These selections update planned scope, not authorization to assume every candidate selected, completed or natively tested. Other previously listed extras remain unselected. Do not build or poll IPA from a scope-checkbox update.

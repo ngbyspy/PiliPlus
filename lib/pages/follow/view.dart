@@ -1,3 +1,5 @@
+import 'package:PiliPlus/common/widgets/ipad_glass_tab_bar.dart';
+import 'package:PiliPlus/common/widgets/ipad_glass_buttons.dart';
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
@@ -160,54 +162,77 @@ class _FollowPageState extends State<FollowPage>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ViewSafeArea(
-            child: TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              controller: _followController.tabController,
-              tabs: List.generate(_followController.tabs.length, (index) {
-                return Obx(() {
-                  final item = _followController.tabs[index];
-                  int? count = item.count;
-                  if (BiliUtils.isCustomFollowTag(item.tagid)) {
-                    return GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onLongPress: () {
-                        Feedback.forLongPress(context);
-                        _onHandleTag(index, item);
-                      },
-                      onSecondaryTap: PlatformUtils.isMobile
-                          ? null
-                          : () => _onHandleTag(index, item),
-                      child: Tab(
-                        child: Row(
-                          children: [
-                            Text(
-                              '${item.name}${count != null ? '($count)' : ''} ',
-                            ),
-                            const Icon(Icons.menu, size: 18),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-                  return Tab(
-                    text: '${item.name}${count != null ? '($count)' : ''}',
-                  );
-                });
-              }),
-              onTap: (value) {
-                if (!_followController.tabController!.indexIsChanging) {
-                  final item = _followController.tabs[value];
-                  // if (_isCustomTag(item.tagid)) {
-                  //   _onHandleTag(value, item);
-                  // }
-                  try {
-                    Get.find<FollowChildController>(
-                      tag: '$_tag${item.tagid}',
-                    ).animateToTop();
-                  } catch (_) {}
+            child: IpadGlassTabBar(
+              reactiveItems: true,
+              itemsBuilder: () => _followController.tabs.map((item) {
+                final count = item.count;
+                return IpadGlassButton(
+                  id: '${item.tagid}',
+                  label: '${item.name}${count != null ? '($count)' : ''}',
+                  symbol: BiliUtils.isCustomFollowTag(item.tagid)
+                      ? 'line.3.horizontal'
+                      : null,
+                  hasMenu: BiliUtils.isCustomFollowTag(item.tagid),
+                );
+              }).toList(),
+              onMenu: (id) {
+                final index = _followController.tabs.indexWhere(
+                  (item) => '${item.tagid}' == id,
+                );
+                if (index >= 0) {
+                  Feedback.forLongPress(context);
+                  _onHandleTag(index, _followController.tabs[index]);
                 }
               },
+              tabBar: TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                controller: _followController.tabController,
+                tabs: List.generate(_followController.tabs.length, (index) {
+                  return Obx(() {
+                    final item = _followController.tabs[index];
+                    int? count = item.count;
+                    if (BiliUtils.isCustomFollowTag(item.tagid)) {
+                      return GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onLongPress: () {
+                          Feedback.forLongPress(context);
+                          _onHandleTag(index, item);
+                        },
+                        onSecondaryTap: PlatformUtils.isMobile
+                            ? null
+                            : () => _onHandleTag(index, item),
+                        child: Tab(
+                          child: Row(
+                            children: [
+                              Text(
+                                '${item.name}${count != null ? '($count)' : ''} ',
+                              ),
+                              const Icon(Icons.menu, size: 18),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+                    return Tab(
+                      text: '${item.name}${count != null ? '($count)' : ''}',
+                    );
+                  });
+                }),
+                onTap: (value) {
+                  if (!_followController.tabController!.indexIsChanging) {
+                    final item = _followController.tabs[value];
+                    // if (_isCustomTag(item.tagid)) {
+                    //   _onHandleTag(value, item);
+                    // }
+                    try {
+                      Get.find<FollowChildController>(
+                        tag: '$_tag${item.tagid}',
+                      ).animateToTop();
+                    } catch (_) {}
+                  }
+                },
+              ),
             ),
           ),
           Expanded(

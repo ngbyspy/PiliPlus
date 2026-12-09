@@ -1,3 +1,6 @@
+import 'package:PiliPlus/common/widgets/ipad_glass_tab_bar.dart';
+import 'package:PiliPlus/common/widgets/ipad_glass_buttons.dart';
+
 import 'dart:io' show Platform;
 import 'dart:math';
 
@@ -1462,57 +1465,67 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     Widget tabBar() {
       final flag = !needIndicator || tabs.length == 1;
-      return TabBar(
-        padding: .zero,
-        dividerHeight: 0,
-        labelPadding: .zero,
-        dividerColor: Colors.transparent,
-        controller: videoDetailController.tabCtr,
-        indicator: flag ? const BoxDecoration() : null,
-        labelColor: flag ? colorScheme.onSurface : null,
-        labelStyle:
-            TabBarTheme.of(context).labelStyle?.copyWith(fontSize: 13) ??
-            const TextStyle(fontSize: 13),
-        onTap: (value) {
-          void animToTop() {
-            if (onTap != null) {
-              onTap();
-              return;
-            }
-            String text = tabs[value];
-            if (videoDetailController.isFileSource ||
-                text == '简介' ||
-                text == '相关视频') {
-              videoDetailController.introScrollCtr?.animToTop();
-            } else if (text.startsWith('评论')) {
-              _videoReplyController.animateToTop();
-            }
-          }
-
-          if (flag) {
-            animToTop();
-          } else if (!videoDetailController.tabCtr.indexIsChanging) {
-            animToTop();
-          }
-        },
-        tabs: tabs.map((text) {
-          if (text == '评论') {
-            return Obx(() {
-              final count = _videoReplyController.count.value;
-              return Tab(
-                child: Text(
-                  '评论${count == -1 ? '' : ' ${NumUtils.numFormat(count)}'}',
-                  softWrap: false,
-                  overflow: .visible,
-                ),
-              );
-            });
-          } else {
-            return Tab(
-              child: Text(text, softWrap: false, overflow: .visible),
-            );
-          }
+      return IpadGlassTabBar(
+        reactiveItems: tabs.contains('评论'),
+        itemsBuilder: () => tabs.map((text) {
+          final count = text == '评论' ? _videoReplyController.count.value : -1;
+          return IpadGlassButton(
+            id: text,
+            label: '$text${count == -1 ? '' : ' ${NumUtils.numFormat(count)}'}',
+          );
         }).toList(),
+        tabBar: TabBar(
+          padding: .zero,
+          dividerHeight: 0,
+          labelPadding: .zero,
+          dividerColor: Colors.transparent,
+          controller: videoDetailController.tabCtr,
+          indicator: flag ? const BoxDecoration() : null,
+          labelColor: flag ? colorScheme.onSurface : null,
+          labelStyle:
+              TabBarTheme.of(context).labelStyle?.copyWith(fontSize: 13) ??
+              const TextStyle(fontSize: 13),
+          onTap: (value) {
+            void animToTop() {
+              if (onTap != null) {
+                onTap();
+                return;
+              }
+              String text = tabs[value];
+              if (videoDetailController.isFileSource ||
+                  text == '简介' ||
+                  text == '相关视频') {
+                videoDetailController.introScrollCtr?.animToTop();
+              } else if (text.startsWith('评论')) {
+                _videoReplyController.animateToTop();
+              }
+            }
+
+            if (flag) {
+              animToTop();
+            } else if (!videoDetailController.tabCtr.indexIsChanging) {
+              animToTop();
+            }
+          },
+          tabs: tabs.map((text) {
+            if (text == '评论') {
+              return Obx(() {
+                final count = _videoReplyController.count.value;
+                return Tab(
+                  child: Text(
+                    '评论${count == -1 ? '' : ' ${NumUtils.numFormat(count)}'}',
+                    softWrap: false,
+                    overflow: .visible,
+                  ),
+                );
+              });
+            } else {
+              return Tab(
+                child: Text(text, softWrap: false, overflow: .visible),
+              );
+            }
+          }).toList(),
+        ),
       );
     }
 

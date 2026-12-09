@@ -1,5 +1,5 @@
 import 'package:PiliPlus/common/widgets/ipad_glass_tab_bar.dart';
-import 'package:PiliPlus/common/widgets/ipad_glass_buttons.dart';
+import 'package:PiliPlus/common/widgets/ipad_glass_hold.dart';
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
@@ -166,24 +166,11 @@ class _FollowPageState extends State<FollowPage>
               reactiveItems: true,
               itemsBuilder: () => _followController.tabs.map((item) {
                 final count = item.count;
-                return IpadGlassButton(
+                return IpadGlassItem(
                   id: '${item.tagid}',
                   label: '${item.name}${count != null ? '($count)' : ''}',
-                  symbol: BiliUtils.isCustomFollowTag(item.tagid)
-                      ? 'line.3.horizontal'
-                      : null,
-                  hasMenu: BiliUtils.isCustomFollowTag(item.tagid),
                 );
               }).toList(),
-              onMenu: (id) {
-                final index = _followController.tabs.indexWhere(
-                  (item) => '${item.tagid}' == id,
-                );
-                if (index >= 0) {
-                  Feedback.forLongPress(context);
-                  _onHandleTag(index, _followController.tabs[index]);
-                }
-              },
               tabBar: TabBar(
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
@@ -208,7 +195,10 @@ class _FollowPageState extends State<FollowPage>
                               Text(
                                 '${item.name}${count != null ? '($count)' : ''} ',
                               ),
-                              const Icon(Icons.menu, size: 18),
+                              IpadGlassMenuButton(
+                                onPressed: () => _onHandleTag(index, item),
+                                child: const Icon(Icons.menu, size: 18),
+                              ),
                             ],
                           ),
                         ),

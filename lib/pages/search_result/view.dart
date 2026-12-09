@@ -1,5 +1,5 @@
 import 'package:PiliPlus/common/widgets/ipad_glass_tab_bar.dart';
-import 'package:PiliPlus/common/widgets/ipad_glass_buttons.dart';
+import 'package:PiliPlus/common/widgets/ipad_glass_hold.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/scroll_under_toolbar.dart';
 import 'package:PiliPlus/common/widgets/view_safe_area.dart';
@@ -110,7 +110,7 @@ class _SearchResultPageState extends State<SearchResultPage>
       reactiveItems: true,
       itemsBuilder: () => SearchType.actives.map((item) {
         final count = _searchResultController.count[item.index];
-        return IpadGlassButton(
+        return IpadGlassItem(
           id: item.name,
           label:
               '${item.label}${count != -1 ? ' ${count > 99 ? '99+' : count}' : ''}',

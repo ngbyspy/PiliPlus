@@ -1,4 +1,4 @@
-import 'package:PiliPlus/common/widgets/ipad_glass_buttons.dart';
+import 'package:PiliPlus/common/widgets/ipad_glass_hold.dart';
 import 'package:PiliPlus/pages/setting/widgets/switch_item.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,13 +22,13 @@ class _IpadGlassSettingsState extends State<IpadGlassSettings> {
             mainAxisSize: MainAxisSize.min,
             children: [
               SetSwitchItem(
-                title: 'iPad 顶部分页栏玻璃按钮',
-                subtitle: '使用系统原生玻璃按钮，保留原有分页栏位置',
+                title: 'iPad 顶栏按住拖动切换',
+                subtitle: '平时保留原样，按住显示原生玻璃选中块，松手切换栏目',
                 setKey: SettingBoxKey.ipadGlassTabs,
               ),
               SetSwitchItem(
-                title: 'iPad 侧栏玻璃按钮',
-                subtitle: '仅侧栏布局生效，可与顶部分页栏独立比较',
+                title: 'iPad 侧栏按住拖动切换',
+                subtitle: '沿原侧栏按住拖动，松手切换；玻璃仅在按住时出现',
                 setKey: SettingBoxKey.ipadGlassSidebar,
               ),
             ],

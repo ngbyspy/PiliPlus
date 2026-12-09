@@ -8,8 +8,7 @@ import 'package:PiliPlus/common/widgets/floating_navigation_bar.dart';
 import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/ios_liquid_glass_navigation.dart';
-import 'package:PiliPlus/common/widgets/ipad_glass_buttons.dart';
-import 'package:PiliPlus/common/widgets/ipad_glass_sidebar_layout.dart';
+import 'package:PiliPlus/common/widgets/ipad_glass_hold.dart';
 import 'package:PiliPlus/common/widgets/main_layout.dart';
 import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
 import 'package:PiliPlus/models/common/nav_bar_config.dart';
@@ -355,99 +354,48 @@ class _MainAppState extends PopScopeState<MainApp>
     return bottomNav;
   }
 
+  final _sidebarKeys = <NavigationBarType, GlobalKey>{};
+
+  GlobalKey _sidebarKey(NavigationBarType type) =>
+      _sidebarKeys.putIfAbsent(type, GlobalKey.new);
+
+  Widget _sidebarIcon(NavigationBarType type, bool selected, bool measure) {
+    final icon = _buildIcon(type: type, selected: selected);
+    return measure ? KeyedSubtree(key: _sidebarKey(type), child: icon) : icon;
+  }
+
   Widget _sideBar() {
     final original = _originalSideBar();
     if (_mainController.navigationBars.length <= 1) return original;
     return IpadGlassFeature(
       sidebar: true,
       fallback: original,
-      builder: (context) {
-        final drawer =
-            MediaQuery.isTabletOf(context) && _mainController.optTabletNav;
-        final hidden = _mainController.hideSideBarLabel;
-        final buttons = Obx(() {
-          final selected = _mainController.selectedIndex.value;
-          final count = _mainController.dynCount.value;
-          final bars = _mainController.navigationBars;
-          final fallback = Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final (index, type) in bars.indexed)
-                TextButton(
-                  onPressed: () => _mainController.setIndex(index),
-                  child: hidden
-                      ? _buildIcon(type: type, selected: index == selected)
-                      : Text(type.label),
-                ),
-            ],
-          );
-          final fontSize = drawer ? 14.0 : 12.0;
-          final scaledFont = MediaQuery.textScalerOf(context)
-              .scale(fontSize)
-              .clamp(10.0, 60.0);
-          final minimumRow = drawer || hidden ? 52.0 : 64.0;
-          final rowHeight = scaledFont + 24 > minimumRow
-              ? scaledFont + 24
-              : minimumRow;
-          return SizedBox(
-            height: bars.length * rowHeight + (bars.length - 1) * 6 + 8,
-            child: IpadGlassButtonGroup(
-              vertical: true,
-              hideLabels: hidden,
-              stackedSymbols: !drawer,
-              fontSize: fontSize,
-              padding: drawer
-                  ? const EdgeInsets.symmetric(horizontal: 8)
-                  : EdgeInsets.zero,
-              items: [
-                for (final (index, type) in bars.indexed)
-                  IpadGlassButton(
-                    id: type.name,
-                    label: type.label,
-                    symbol: switch (type) {
-                      NavigationBarType.home =>
-                        index == selected ? 'house.fill' : 'house',
-                      NavigationBarType.dynamics =>
-                        index == selected
-                            ? 'play.rectangle.fill'
-                            : 'play.rectangle',
-                      NavigationBarType.mine =>
-                        index == selected
-                            ? 'person.crop.circle.fill'
-                            : 'person.crop.circle',
-                    },
-                    badge:
-                        type == NavigationBarType.dynamics &&
-                            count > 0 &&
-                            _mainController.dynamicBadgeMode != .hidden
-                        ? (_mainController.dynamicBadgeMode == .number
-                              ? '$count'
-                              : '•')
-                        : null,
-                  ),
-              ],
-              selectedId: bars[selected].name,
-              onSelected: (id) {
-                final index = bars.indexWhere((type) => type.name == id);
-                if (index >= 0) _mainController.setIndex(index);
-              },
-              fallback: fallback,
-            ),
-          );
-        });
-        final header = userAndSearchVertical();
-        return IpadGlassSidebarLayout(
-          drawer: drawer,
-          hideLabels: hidden,
-          viewPadding: _padding,
-          header: header,
-          buttons: buttons,
+      builder: (_) => Obx(() {
+        final bars = _mainController.navigationBars;
+        final selected = _mainController.selectedIndex.value;
+        return IpadGlassHold(
+          axis: Axis.vertical,
+          items: [
+            for (final type in bars)
+              IpadGlassItem(id: type.name, label: type.label),
+          ],
+          selectedId: bars[selected].name,
+          geometry: (root) => IpadGlassGeometry.measure(
+            root,
+            [for (final type in bars) _sidebarKey(type).currentContext],
+            Axis.vertical,
+          ),
+          onSelected: (id) {
+            final index = bars.indexWhere((type) => type.name == id);
+            if (index >= 0) _mainController.setIndex(index);
+          },
+          child: _originalSideBar(measure: true),
         );
-      },
+      }),
     );
   }
 
-  Widget _originalSideBar() {
+  Widget _originalSideBar({bool measure = false}) {
     if (_mainController.navigationBars.length > 1) {
       if (MediaQuery.isTabletOf(context) && _mainController.optTabletNav) {
         return Padding(
@@ -480,6 +428,7 @@ class _MainAppState extends PopScopeState<MainApp>
                   children: _mainController.navigationBars
                       .map(
                         (e) => NavigationDrawerDestination(
+                          key: measure ? _sidebarKey(e) : null,
                           label: _mainController.hideSideBarLabel
                               ? Semantics(
                                   label: e.label,
@@ -512,8 +461,8 @@ class _MainAppState extends PopScopeState<MainApp>
               .map(
                 (e) => NavigationRailDestination(
                   label: Text(e.label),
-                  icon: _buildIcon(type: e),
-                  selectedIcon: _buildIcon(type: e, selected: true),
+                  icon: _sidebarIcon(e, false, measure),
+                  selectedIcon: _sidebarIcon(e, true, measure),
                 ),
               )
               .toList(),

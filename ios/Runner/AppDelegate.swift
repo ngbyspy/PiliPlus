@@ -22,8 +22,8 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LiquidGlassNavigationPlugin") {
       LiquidGlassNavigationPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "IpadGlassButtonsPlugin") {
-      IpadGlassButtonsPlugin.register(with: registrar)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "IpadGlassSelectionPlugin") {
+      IpadGlassSelectionPlugin.register(with: registrar)
     }
   }
 }

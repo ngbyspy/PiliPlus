@@ -1,5 +1,5 @@
 import 'package:PiliPlus/common/widgets/ipad_glass_tab_bar.dart';
-import 'package:PiliPlus/common/widgets/ipad_glass_buttons.dart';
+import 'package:PiliPlus/common/widgets/ipad_glass_hold.dart';
 
 import 'dart:io' show Platform;
 import 'dart:math';
@@ -1469,7 +1469,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         reactiveItems: tabs.contains('评论'),
         itemsBuilder: () => tabs.map((text) {
           final count = text == '评论' ? _videoReplyController.count.value : -1;
-          return IpadGlassButton(
+          return IpadGlassItem(
             id: text,
             label: '$text${count == -1 ? '' : ' ${NumUtils.numFormat(count)}'}',
           );

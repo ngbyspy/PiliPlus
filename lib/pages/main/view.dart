@@ -9,6 +9,7 @@ import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/ios_liquid_glass_navigation.dart';
 import 'package:PiliPlus/common/widgets/ipad_glass_buttons.dart';
+import 'package:PiliPlus/common/widgets/ipad_glass_sidebar_layout.dart';
 import 'package:PiliPlus/common/widgets/main_layout.dart';
 import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
 import 'package:PiliPlus/models/common/nav_bar_config.dart';
@@ -364,7 +365,6 @@ class _MainAppState extends PopScopeState<MainApp>
         final drawer =
             MediaQuery.isTabletOf(context) && _mainController.optTabletNav;
         final hidden = _mainController.hideSideBarLabel;
-        final width = (drawer && !hidden ? 130.0 : 80.0) + _padding.left;
         final buttons = Obx(() {
           final selected = _mainController.selectedIndex.value;
           final count = _mainController.dynCount.value;
@@ -381,15 +381,24 @@ class _MainAppState extends PopScopeState<MainApp>
                 ),
             ],
           );
+          final fontSize = drawer ? 14.0 : 12.0;
+          final scaledFont = MediaQuery.textScalerOf(context)
+              .scale(fontSize)
+              .clamp(10.0, 60.0);
+          final minimumRow = drawer || hidden ? 52.0 : 64.0;
+          final rowHeight = scaledFont + 24 > minimumRow
+              ? scaledFont + 24
+              : minimumRow;
           return SizedBox(
-            height: bars.length * (drawer || hidden ? 58.0 : 70.0),
+            height: bars.length * rowHeight + (bars.length - 1) * 6 + 8,
             child: IpadGlassButtonGroup(
               vertical: true,
-              centered: true,
               hideLabels: hidden,
               stackedSymbols: !drawer,
-              fontSize: drawer ? 14 : 12,
-              padding: EdgeInsets.only(left: _padding.left),
+              fontSize: fontSize,
+              padding: drawer
+                  ? const EdgeInsets.symmetric(horizontal: 8)
+                  : EdgeInsets.zero,
               items: [
                 for (final (index, type) in bars.indexed)
                   IpadGlassButton(
@@ -427,31 +436,12 @@ class _MainAppState extends PopScopeState<MainApp>
           );
         });
         final header = userAndSearchVertical();
-        return SizedBox(
-          width: width,
-          child: SafeArea(
-            right: false,
-            bottom: false,
-            child: drawer
-                ? Padding(
-                    padding: const EdgeInsets.only(top: 25),
-                    child: Column(
-                      children: [
-                        Expanded(flex: 4, child: header),
-                        Expanded(flex: 5, child: Center(child: buttons)),
-                      ],
-                    ),
-                  )
-                : Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: header,
-                      ),
-                      Expanded(child: Center(child: buttons)),
-                    ],
-                  ),
-          ),
+        return IpadGlassSidebarLayout(
+          drawer: drawer,
+          hideLabels: hidden,
+          viewPadding: _padding,
+          header: header,
+          buttons: buttons,
         );
       },
     );

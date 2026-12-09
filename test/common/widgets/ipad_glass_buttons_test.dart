@@ -109,8 +109,9 @@ void main() {
         null,
       );
     }
-    messenger.setMockMethodCallHandler(capability, null);
-    messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
+    messenger
+      ..setMockMethodCallHandler(capability, null)
+      ..setMockMethodCallHandler(SystemChannels.platform_views, null);
   });
 
   testWidgets(
@@ -125,7 +126,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       controller.dispose();
     },
-    variant: TargetPlatformVariant({
+    variant: const TargetPlatformVariant({
       TargetPlatform.android,
       TargetPlatform.windows,
     }),
@@ -317,16 +318,22 @@ void main() {
     await tester.pumpWidget(content());
     await tester.pumpAndSettle();
     expect(created, isEmpty);
-    await GStorage.setting.put(SettingBoxKey.ipadGlassTabs, true);
+    await tester.runAsync(
+      () => GStorage.setting.put(SettingBoxKey.ipadGlassTabs, true),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(UiKitView), findsOneWidget);
     expect(find.text('original sidebar'), findsOneWidget);
-    await GStorage.setting.put(SettingBoxKey.ipadGlassSidebar, true);
+    await tester.runAsync(
+      () => GStorage.setting.put(SettingBoxKey.ipadGlassSidebar, true),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(UiKitView), findsNWidgets(2));
     expect(updates.last['vertical'], isTrue);
     expect((updates.last['items'] as List).single['badge'], '99');
-    await GStorage.setting.put(SettingBoxKey.ipadGlassTabs, false);
+    await tester.runAsync(
+      () => GStorage.setting.put(SettingBoxKey.ipadGlassTabs, false),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(TabBar), findsOneWidget);
     expect(find.byType(UiKitView), findsOneWidget);

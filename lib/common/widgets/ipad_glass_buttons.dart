@@ -214,8 +214,9 @@ class _IpadGlassButtonGroupState extends State<IpadGlassButtonGroup> {
   Widget build(BuildContext context) {
     if (_failed ||
         widget.items.isEmpty ||
-        defaultTargetPlatform != TargetPlatform.iOS)
+        defaultTargetPlatform != TargetPlatform.iOS) {
       return widget.fallback;
+    }
     return UiKitView(
       viewType: IpadGlassFeature.viewType,
       layoutDirection: Directionality.of(context),

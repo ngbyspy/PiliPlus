@@ -81,10 +81,51 @@ private final class IpadGlassButtonsView: NSObject, FlutterPlatformView {
 }
 
 @available(iOS 26.0, *)
+private final class IpadGlassItemButton: UIButton {
+  private let countLabel = UILabel()
+  private var dotBadge = false
+
+  func setBadge(_ value: String?) {
+    countLabel.isHidden = value == nil
+    dotBadge = value == "•" || value == ""
+    countLabel.text = dotBadge ? nil : value
+    countLabel.backgroundColor = .systemRed
+    countLabel.textColor = .white
+    countLabel.font = UIFont.systemFont(ofSize: 11, weight: .medium)
+    countLabel.textAlignment = .center
+    countLabel.isUserInteractionEnabled = false
+    countLabel.isAccessibilityElement = false
+    countLabel.layer.masksToBounds = true
+    if countLabel.superview == nil { addSubview(countLabel) }
+    setNeedsLayout()
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    guard !countLabel.isHidden else { return }
+    let height: CGFloat = dotBadge ? 8 : 18
+    let width = dotBadge ? height : max(height, countLabel.sizeThatFits(bounds.size).width + 8)
+    let imageFrame = imageView?.frame ?? CGRect(x: bounds.maxX - 8, y: 0, width: 0, height: 0)
+    let centerX = min(bounds.maxX - width / 2, imageFrame.maxX)
+    let centerY = max(height / 2, imageFrame.minY)
+    countLabel.frame = CGRect(x: max(0, centerX - width / 2), y: centerY - height / 2,
+                              width: width, height: height)
+    countLabel.layer.cornerRadius = height / 2
+    bringSubviewToFront(countLabel)
+  }
+
+  // Glass can have a small visible inset without shrinking the original tab
+  // row's touch target. Adjacent hit regions meet at the six-point gap.
+  override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+    bounds.insetBy(dx: -3, dy: -4).contains(point)
+  }
+}
+
+@available(iOS 26.0, *)
 private final class IpadGlassButtonsHost: UIView {
   var onAction: ((String, String) -> Void)?
   private let scroll = UIScrollView()
-  private var buttons: [String: UIButton] = [:]
+  private var buttons: [String: IpadGlassItemButton] = [:]
   private var menuGestures: [String: [UIGestureRecognizer]] = [:]
   private var entries: [[String: Any]] = []
   private var selectedId = ""
@@ -154,13 +195,13 @@ private final class IpadGlassButtonsHost: UIView {
     }
     for entry in entries {
       guard let id = entry["id"] as? String else { continue }
-      let button: UIButton
+      let button: IpadGlassItemButton
       if let existing = buttons[id] {
         button = existing
       } else {
-        button = UIButton(type: .system)
+        button = IpadGlassItemButton(type: .system)
         button.accessibilityIdentifier = id
-        button.addTarget(self, action: #selector(selected(_:)), for: .touchUpInside)
+        button.addTarget(self, action: #selector(IpadGlassButtonsHost.selected(_:)), for: .touchUpInside)
         let longPress = UILongPressGestureRecognizer(target: self, action: #selector(menu(_:)))
         button.addGestureRecognizer(longPress)
         let secondary = UITapGestureRecognizer(target: self, action: #selector(secondaryMenu(_:)))
@@ -175,7 +216,7 @@ private final class IpadGlassButtonsHost: UIView {
       var configuration = selected ? UIButton.Configuration.prominentGlass() : .glass()
       let label = entry["label"] as? String ?? ""
       let badge = entry["badge"] as? String
-      configuration.title = hideLabels ? nil : label + (badge.map { " \($0)" } ?? "")
+      configuration.title = hideLabels ? nil : label
       if let symbol = entry["symbol"] as? String, !symbol.isEmpty {
         configuration.image = UIImage(systemName: symbol)
         configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 21)
@@ -194,6 +235,7 @@ private final class IpadGlassButtonsHost: UIView {
       }
       button.configuration = configuration
       button.isSelected = selected
+      button.setBadge(badge)
       button.accessibilityLabel = label
       button.accessibilityValue = badge
       button.accessibilityTraits = selected ? [.button, .selected] : .button

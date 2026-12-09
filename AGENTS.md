@@ -2,6 +2,8 @@
 
 ## iPad-only native glass button research (2026-12-09, latest scope)
 
+Latest selection: the user adds search-result categories, UP profile/submission subcategories, video-detail tabs, following/fans/follow groups, and favorite PGC status/note subcategories to the iPad-only button plan. Live-area categories are excluded. Dynamic-detail interaction tabs (Repost/Comments/Likes) are still undecided pending explanation. These selections update planned scope, not authorization to assume every candidate selected, completed or natively tested. Other previously listed extras remain unselected. Do not build or poll IPA from a scope-checkbox update.
+
 The user explicitly limits this new sidebar/top-category glass work to iPad with native iOS Liquid Glass. Keep existing row/column placement; first consider individual buttons, not a floating Bottom Tabs-style container. Do not change Android, Windows or automatically include iPhone. Research is docs/ipad-native-glass-buttons-research.md; UIButton.Configuration.glass()/prominentGlass() are verified native iPadOS26 APIs. The five named category rows are Home, Dynamics, Favorites, History and Watch Later; additional discovered rows remain unselected. No new button runtime implementation or native visual acceptance is claimed. Current IPA source843fdf818 was successfully workflow_dispatch submitted on2026-12-09 at20:41Asia/Shanghai (HTTP204) at the user's request. It contains the previous navigation fixes, not these proposed buttons. Do not query its status/logs/artifacts or submit again until user feedback. Continue research independently; no Android/Windows builds or renderer/optics changes were requested.
 
 ## iPad tab sizing and navigation modes (2026-12-09)

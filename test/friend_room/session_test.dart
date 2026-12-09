@@ -20,12 +20,17 @@ class FakeRoom {
   late HttpServer server;
   final sockets = <WebSocket>[];
   final messages = <Map<String, dynamic>>[];
+  bool _closing = false;
   late Uri uri;
   Future<void> start({bool host = false}) async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     uri = Uri.parse('http://127.0.0.1:${server.port}');
     server.listen((request) async {
       final socket = await WebSocketTransformer.upgrade(request);
+      if (_closing) {
+        await socket.close();
+        return;
+      }
       sockets.add(socket);
       socket.listen((dynamic raw) {
         final data = Map<String, dynamic>.from(
@@ -33,7 +38,7 @@ class FakeRoom {
         );
         messages.add(data);
         if (data['type'] == 'hello') {
-          send({
+          _send(socket, {
             'type': 'welcome',
             'host': host,
             'room': '12345678',
@@ -41,19 +46,26 @@ class FakeRoom {
             if (host) 'resume': 'host-secret',
           });
         } else if (data['type'] == 'ping') {
-          send({'type': 'pong', 'clientTime': data['clientTime']});
+          _send(socket, {'type': 'pong', 'clientTime': data['clientTime']});
         }
       });
     });
   }
 
-  void send(Map<String, dynamic> data) => sockets.last.add(
-    jsonEncode({
-      'v': 1,
-      'serverTime': DateTime.now().millisecondsSinceEpoch,
-      ...data,
-    }),
-  );
+  void _send(WebSocket socket, Map<String, dynamic> data) {
+    // A final queued ping may be delivered after close() starts. Reply on the
+    // originating connection, never on a newer reconnect or a closing sink.
+    if (_closing || socket.readyState != WebSocket.open) return;
+    socket.add(
+      jsonEncode({
+        'v': 1,
+        'serverTime': DateTime.now().millisecondsSinceEpoch,
+        ...data,
+      }),
+    );
+  }
+
+  void send(Map<String, dynamic> data) => _send(sockets.last, data);
   void state({
     int seq = 1,
     FriendMedia video = media,
@@ -72,6 +84,7 @@ class FakeRoom {
     'members': 3,
   });
   Future<void> close() async {
+    _closing = true;
     for (final socket in sockets) {
       await socket.close();
     }

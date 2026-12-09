@@ -121,7 +121,21 @@ class FriendInvite {
   factory FriendInvite.parse(String text, {String server = defaultServer}) {
     final match = RegExp(r'piliplus://friend-room[^\s<>]+').firstMatch(text);
     if (match != null) {
-      final uri = Uri.parse(match.group(0)!);
+      final uri = Uri.parse(
+        match.group(0)!.replaceFirst(RegExp(r'[，。；！,;!]+$'), ''),
+      );
+      if (uri.scheme != 'piliplus' ||
+          uri.host != 'friend-room' ||
+          uri.hasPort ||
+          !{'', '/'}.contains(uri.path) ||
+          uri.userInfo.isNotEmpty ||
+          uri.hasFragment ||
+          uri.queryParametersAll.keys.any(
+            (key) => !{'server', 'room', 'key'}.contains(key),
+          ) ||
+          uri.queryParametersAll.values.any((values) => values.length != 1)) {
+        throw const FormatException('不是有效的好友房间邀请');
+      }
       return FriendInvite(
         Uri.parse(uri.queryParameters['server'] ?? defaultServer),
         uri.queryParameters['room'] ?? '',
@@ -143,4 +157,22 @@ class FriendInvite {
     },
   );
   String get code => '$room-$key';
+
+  String get messageText =>
+      'PiliPlus 好友房间邀请\n$code\n$uri\n使用支持好友房间的 PiliPlus，点击消息中的“加入好友房间”即可。';
+
+  /// Also recognizes invitations copied by older versions. Rendering a message
+  /// only parses it; joining always requires an explicit tap.
+  static FriendInvite? fromMessage(String text) {
+    if (text.length > 4096 ||
+        (!text.contains('piliplus://friend-room') &&
+            !text.contains('PiliPlus 好友房间'))) {
+      return null;
+    }
+    try {
+      return FriendInvite.parse(text);
+    } on FormatException {
+      return null;
+    }
+  }
 }

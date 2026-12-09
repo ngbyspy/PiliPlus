@@ -9,12 +9,13 @@ import 'package:PiliPlus/features/friend_room/adapter.dart';
 
 class FriendRoomPage extends StatelessWidget {
   final String? invitation;
-  const FriendRoomPage({super.key, this.invitation});
+  final bool joinOnOpen;
+  const FriendRoomPage({super.key, this.invitation, this.joinOnOpen = false});
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('好友房间（测试）')),
-    body: FriendRoomPanel(invitation: invitation),
+    body: FriendRoomPanel(invitation: invitation, joinOnOpen: joinOnOpen),
   );
 }
 
@@ -23,7 +24,13 @@ class FriendRoomPage extends StatelessWidget {
 class FriendRoomPanel extends StatefulWidget {
   final String? invitation;
   final bool embedded;
-  const FriendRoomPanel({super.key, this.invitation, this.embedded = false});
+  final bool joinOnOpen;
+  const FriendRoomPanel({
+    super.key,
+    this.invitation,
+    this.embedded = false,
+    this.joinOnOpen = false,
+  });
   @override
   State<FriendRoomPanel> createState() => _FriendRoomPanelState();
 }
@@ -46,6 +53,11 @@ class _FriendRoomPanelState extends State<FriendRoomPanel> {
     ) as String;
     _invite.text = widget.invitation ?? '';
     adapter.addListener(_changed);
+    if (widget.joinOnOpen && widget.invitation != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _start(false);
+      });
+    }
   }
 
   void _changed() {
@@ -173,6 +185,17 @@ class _FriendRoomPanelState extends State<FriendRoomPanel> {
                       icon: const Icon(Icons.play_arrow),
                       label: const Text('返回房间视频 / 重新跟随'),
                     ),
+                  OutlinedButton.icon(
+                    onPressed:
+                        _busy ||
+                            adapter.inviting ||
+                            session.invite == null ||
+                            !session.connected
+                        ? null
+                        : () => _run(() => adapter.inviteFriend(context)),
+                    icon: const Icon(Icons.mail_outline),
+                    label: const Text('私信邀请好友'),
+                  ),
                   OutlinedButton.icon(
                     onPressed: session.invite == null
                         ? null

@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:PiliPlus/common/constants.dart';
+import 'package:PiliPlus/features/friend_room/model.dart';
+import 'package:PiliPlus/features/friend_room/invitation_widgets.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/badge.dart';
 import 'package:PiliPlus/common/widgets/emote_tooltip.dart';
@@ -176,6 +178,17 @@ class ChatItem extends StatelessWidget {
         case MsgType.EN_MSG_TYPE_TIP_MESSAGE:
           return msgTypeTipMessage_18(theme, content);
         case MsgType.EN_MSG_TYPE_TEXT:
+          if (content is Map && content['content'] is String) {
+            final invite = FriendInvite.fromMessage(
+              content['content'] as String,
+            );
+            if (invite != null) {
+              return FriendInvitationCard(
+                invite: invite,
+                revoked: item.msgStatus == 1,
+              );
+            }
+          }
           return msgTypeText_1(theme, content: content, textColor: textColor);
         case MsgType.EN_MSG_TYPE_PIC || MsgType.EN_MSG_TYPE_CUSTOM_FACE:
           return msgTypePic_2(content);

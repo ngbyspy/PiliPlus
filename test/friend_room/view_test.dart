@@ -36,6 +36,8 @@ void main() {
       );
       expect(find.byType(Scaffold), findsOneWidget);
       expect(find.byType(AppBar), findsOneWidget);
+      expect(find.text('私信邀请好友'), findsOneWidget);
+      expect(find.text('复制邀请'), findsOneWidget);
       expect(find.text('返回房间视频 / 重新跟随'), findsNothing);
       await tester.ensureVisible(find.text('跟随房主'));
       await tester.tap(find.text('跟随房主'));

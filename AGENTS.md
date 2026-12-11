@@ -1,5 +1,13 @@
 # PiliPlus-SPY source
 
+## Current native spring motion correction (2026-12-11)
+
+The user reports the hold-and-drag shape is close but lacks spring/bounce and prefers native interfaces. Continue completing this correction and IPA delivery without an unnecessary confirmation stop, per the latest user instruction. Use real UIGlassEffect and publicly documented UIView.animate(springDuration:bounce:...) for appearance, center/size retargeting and release. No custom per-frame spring physics, private API/view extraction, permanent buttons or layout replacement. Motion choreography and gestures remain app-owned; do NOT describe this as exact reuse of UITabBar's entire internal animation system. isInteractive alone does not grant UITabBar behavior to a passive platform view.
+
+Release is now asynchronous: native animation completion confirms the lens is hidden BEFORE the original controller callback. Cancel/route/background/new tap/dispose invalidate pending completion; stale success/error must not switch pages or tear down a newer interaction. Reduce Motion bypasses animation. Keep iPad-only scope, original idle appearance, selected13 rows and main sidebar, existing preference keys, other platforms/exclusions/bottom-bar optics, version/signing/dependencies and stable spy/main unchanged.
+
+284 release regressions passed, including28 hold/motion-bridge tests; targeted analysis has no issues, formatting/diff and iOS source preparation passed. Read docs/ipad-native-glass-buttons-research.md and ../.state/ipad-glass-native-motion-20261211/COMPLETED.md for current evidence. Prior277 tests refer to de515817f without spring motion. Source test passing and native API document checks do not establish device bounce/optical acceptance. After one new authorized IPA dispatch, do not query cloud status/logs/artifacts or download; wait for the user's feedback.
+
 ## Current iPad glass interaction: idle original, hold and drag lens
 
 The user REJECTED the permanent individual glass-button design at b98281037. That source and its earlier docs/checks are historical, not the current UI contract. The replacement preserves the original Flutter TabBar/NavigationDrawer/NavigationRail at idle; holding about180ms shows ONE temporary UIKit UIGlassEffect lens, dragging previews without switching, and release hides the lens then selects through the original controller/callback once. Cancel/outside release/background/route coverage/resize/reorder/external selection dismiss without committing. Quick taps/reselection and fast tab-row scrolling remain original. No UIButton glass()/prominentGlass(), duplicated native labels, permanent glass plate or screenshot/shader imitation.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:PiliPlus/utils/storage.dart';
@@ -188,6 +189,8 @@ class _IpadGlassHoldState extends State<IpadGlassHold>
   Offset? _point;
   String? _preview;
   bool _active = false;
+  bool _releasing = false;
+  int _releaseGeneration = 0;
   bool _failed = false;
   bool _queued = false;
   bool _measureQueued = false;
@@ -294,12 +297,11 @@ class _IpadGlassHoldState extends State<IpadGlassHold>
       _center(_rects[visible.first]!),
       _center(_rects[visible.last]!),
     );
-    _lens = Rect.fromCenter(
+    _lens = _lensRect(
+      rect,
       center: widget.axis == Axis.horizontal
           ? Offset(center, rect.center.dy)
           : Offset(rect.center.dx, center),
-      width: math.max(8, rect.width - 4),
-      height: math.max(8, rect.height - 8),
     );
     final extent = widget.axis == Axis.horizontal
         ? _bounds.width
@@ -324,25 +326,72 @@ class _IpadGlassHoldState extends State<IpadGlassHold>
     _queueSync();
   }
 
+  Rect _lensRect(Rect rect, {Offset? center}) => Rect.fromCenter(
+    center: center ?? rect.center,
+    width: math.max(8, rect.width - 4),
+    height: math.max(8, rect.height - 8),
+  );
+
   void _end(LongPressEndDetails details) {
     if (!_active) return;
     _move(details.localPosition);
     final id = _preview;
-    _cancel(); // Hide before changing the original controller/page.
-    if (id != null && widget.items.any((item) => item.id == id)) {
-      widget.onSelected(id);
+    final index = widget.items.indexWhere((item) => item.id == id);
+    final rect = index >= 0 && index < _rects.length ? _rects[index] : null;
+    if (id == null || rect == null) {
+      _cancel();
+    } else {
+      _finish(id, _lensRect(rect));
     }
   }
 
-  void _cancel() {
-    final wasActive = _active;
+  Future<void> _finish(String id, Rect rect) async {
+    final channel = _channel;
+    if (channel == null) {
+      _cancel();
+      return;
+    }
+    final generation = ++_releaseGeneration;
+    _clearTracking();
+    _releasing = true;
+    try {
+      // UIKit owns spring timing and glass dematerialization. Commit only after
+      // it confirms that the lens has disappeared, never from a Dart timer.
+      final completed = await channel
+          .invokeMethod<bool>('finish', {
+            ..._configuration(),
+            'rect': [rect.left, rect.top, rect.width, rect.height],
+          })
+          .timeout(const Duration(seconds: 2));
+      if (!mounted || generation != _releaseGeneration || !_releasing) return;
+      _releasing = false;
+      if (completed == true && widget.items.any((item) => item.id == id)) {
+        widget.onSelected(id);
+      }
+    } on PlatformException {
+      if (generation == _releaseGeneration && mounted) _fail();
+    } on MissingPluginException {
+      if (generation == _releaseGeneration && mounted) _fail();
+    } on TimeoutException {
+      if (generation == _releaseGeneration && mounted) _fail();
+    }
+  }
+
+  void _clearTracking() {
     _active = false;
     _lens = null;
     _preview = null;
     _point = null;
     _velocity = 0;
     _ticker.stop();
-    if (wasActive) _sync();
+  }
+
+  void _cancel() {
+    final wasInteracting = _active || _releasing;
+    ++_releaseGeneration;
+    _releasing = false;
+    _clearTracking();
+    if (wasInteracting) _sync();
   }
 
   void _scrollTick(Duration elapsed) {
@@ -381,7 +430,7 @@ class _IpadGlassHoldState extends State<IpadGlassHold>
   };
   Future<void> _sync() async {
     final channel = _channel;
-    if (channel == null || !mounted) return;
+    if (channel == null || !mounted || _releasing) return;
     try {
       await channel.invokeMethod<void>('update', _configuration());
     } on PlatformException {
@@ -457,6 +506,10 @@ class _IpadGlassHoldState extends State<IpadGlassHold>
   Widget build(BuildContext context) {
     if (_failed) return widget.child;
     return Listener(
+      onPointerDown: (_) {
+        // A new tap/hold supersedes a release that has not committed yet.
+        if (_releasing) _cancel();
+      },
       onPointerCancel: (_) => _cancel(),
       child: RawGestureDetector(
         behavior: HitTestBehavior.translucent,

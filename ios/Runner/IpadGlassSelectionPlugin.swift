@@ -55,13 +55,21 @@ private final class IpadGlassSelectionView: NSObject, FlutterPlatformView {
     super.init()
     host.update(args as? [String: Any] ?? [:])
     channel.setMethodCallHandler { [weak self] call, result in
-      guard call.method == "update" else { result(FlutterMethodNotImplemented); return }
+      guard call.method == "update" || call.method == "finish" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard let self = self else { result(false); return }
       guard let arguments = call.arguments as? [String: Any] else {
         result(FlutterError(code: "arguments", message: "Missing lens configuration", details: nil))
         return
       }
-      self?.host.update(arguments)
-      result(nil)
+      if call.method == "finish" {
+        self.host.finish(arguments) { completed in result(completed) }
+      } else {
+        self.host.update(arguments)
+        result(nil)
+      }
     }
   }
   deinit { channel.setMethodCallHandler(nil) }
@@ -72,6 +80,9 @@ private final class IpadGlassSelectionView: NSObject, FlutterPlatformView {
 private final class IpadGlassSelectionHost: UIView {
   private let glass = UIGlassEffect(style: .clear)
   private let lens = UIVisualEffectView(effect: nil)
+  private var targetRect: CGRect?
+  private var animationGeneration = 0
+  private var finishReply: ((Bool) -> Void)?
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -89,45 +100,119 @@ private final class IpadGlassSelectionHost: UIView {
   required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
   private func hideLens() {
+    animationGeneration += 1
+    let reply = finishReply
+    finishReply = nil
+    targetRect = nil
     lens.layer.removeAllAnimations()
-    lens.isHidden = true
-    lens.effect = nil
-    lens.transform = .identity
-    lens.alpha = 1
+    UIView.performWithoutAnimation {
+      self.lens.isHidden = true
+      self.lens.effect = nil
+      self.lens.transform = .identity
+    }
+    reply?(false)
   }
   override func didMoveToWindow() {
     super.didMoveToWindow()
     if window == nil { hideLens() }
   }
-  func update(_ arguments: [String: Any]) {
-    guard arguments["active"] as? Bool == true,
-          let values = arguments["rect"] as? [NSNumber], values.count == 4 else {
-      hideLens()
-      return
-    }
+  private func rect(in arguments: [String: Any]) -> CGRect? {
+    guard let values = arguments["rect"] as? [NSNumber], values.count == 4 else { return nil }
     let numbers = values.map { CGFloat($0.doubleValue) }
     guard numbers.allSatisfy({ $0.isFinite }), numbers[2] > 0, numbers[3] > 0 else {
+      return nil
+    }
+    return CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])
+  }
+
+  private func reduceMotion(in arguments: [String: Any]) -> Bool {
+    arguments["reduceMotion"] as? Bool == true || UIAccessibility.isReduceMotionEnabled
+  }
+
+  private func placeLens(_ rect: CGRect) {
+    lens.bounds = CGRect(origin: .zero, size: rect.size)
+    lens.center = CGPoint(x: rect.midX, y: rect.midY)
+  }
+
+  func update(_ arguments: [String: Any]) {
+    guard arguments["active"] as? Bool == true, let rect = rect(in: arguments) else {
       hideLens()
       return
     }
-    let rect = CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])
+    if finishReply != nil { hideLens() }
     overrideUserInterfaceStyle = arguments["dark"] as? Bool == true ? .dark : .light
     let appearing = lens.isHidden
-    lens.bounds = CGRect(origin: .zero, size: rect.size)
-    lens.center = CGPoint(x: rect.midX, y: rect.midY)
+    let moved = targetRect != rect
+    targetRect = rect
+    if reduceMotion(in: arguments) {
+      lens.layer.removeAllAnimations()
+      UIView.performWithoutAnimation {
+        self.placeLens(rect)
+        self.lens.transform = .identity
+        self.lens.effect = self.glass
+        self.lens.isHidden = false
+      }
+      return
+    }
     if appearing {
-      lens.effect = glass
+      // Materialize the actual UIKit effect. The system spring drives the
+      // scale; alpha stays at 1 so backdrop composition remains correct.
+      placeLens(rect)
+      lens.transform = CGAffineTransform(scaleX: 0.88, y: 0.88)
       lens.isHidden = false
-      let reduceMotion = arguments["reduceMotion"] as? Bool == true || UIAccessibility.isReduceMotionEnabled
-      if !reduceMotion {
-        lens.alpha = 0
-        lens.transform = CGAffineTransform(scaleX: 0.96, y: 0.96)
-        UIView.animate(withDuration: 0.16, delay: 0, usingSpringWithDamping: 0.8,
-                       initialSpringVelocity: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
-          self.lens.alpha = 1
-          self.lens.transform = .identity
-        }
+      UIView.animate(springDuration: 0.32, bounce: 0.26,
+                     options: [.beginFromCurrentState, .allowUserInteraction]) {
+        self.lens.effect = self.glass
+        self.lens.transform = .identity
+      }
+    } else if moved {
+      // Retarget UIKit's running spring, preserving its current presentation
+      // and velocity. No CADisplayLink or custom spring/velocity integrator.
+      UIView.animate(springDuration: 0.20, bounce: 0.18,
+                     options: [.beginFromCurrentState, .allowUserInteraction]) {
+        self.placeLens(rect)
+        self.lens.transform = .identity
       }
     }
+  }
+
+  func finish(_ arguments: [String: Any], completion: @escaping (Bool) -> Void) {
+    guard let rect = rect(in: arguments), finishReply == nil else {
+      hideLens()
+      completion(false)
+      return
+    }
+    // A release can arrive between the hold deadline and its first paint.
+    // There is then no visible lens to animate, but the selection is valid.
+    if lens.isHidden {
+      completion(true)
+      return
+    }
+    overrideUserInterfaceStyle = arguments["dark"] as? Bool == true ? .dark : .light
+    animationGeneration += 1
+    let generation = animationGeneration
+    finishReply = completion
+    if reduceMotion(in: arguments) {
+      completeRelease(generation, completed: true)
+      return
+    }
+    // Settle at the released option while UIKit dematerializes the glass.
+    // Report completion only after it is hidden; Flutter can then switch pages.
+    UIView.animate(springDuration: 0.24, bounce: 0.18,
+                   options: [.beginFromCurrentState, .allowUserInteraction], animations: {
+      self.placeLens(rect)
+      self.lens.transform = CGAffineTransform(scaleX: 0.88, y: 0.88)
+      self.lens.effect = nil
+    }, completion: { [weak self] completed in
+      self?.completeRelease(generation, completed: completed)
+    })
+  }
+
+  private func completeRelease(_ generation: Int, completed: Bool) {
+    guard generation == animationGeneration else { return }
+    let reply = finishReply
+    finishReply = nil
+    hideLens()
+    reply?(completed)
   }
 }

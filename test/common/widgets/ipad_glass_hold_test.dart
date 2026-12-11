@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:PiliPlus/common/widgets/ipad_glass_hold.dart';
@@ -19,6 +20,8 @@ void main() {
   late Directory storage;
   final created = <Map<dynamic, dynamic>>[];
   final updates = <Map<dynamic, dynamic>>[];
+  final finishes = <Map<dynamic, dynamic>>[];
+  Completer<bool>? finishGate;
   var supported = true;
   var failUpdate = false;
   var capabilityCalls = 0;
@@ -83,6 +86,8 @@ void main() {
     await GStorage.setting.clear();
     created.clear();
     updates.clear();
+    finishes.clear();
+    finishGate = null;
     supported = true;
     failUpdate = false;
     capabilityCalls = 0;
@@ -100,6 +105,14 @@ void main() {
           MethodChannel('${IpadGlassFeature.channelName}/${args['id']}'),
           (call) async {
             if (failUpdate) throw PlatformException(code: 'unavailable');
+            if (call.method == 'finish') {
+              final arguments = call.arguments as Map<dynamic, dynamic>;
+              finishes.add(arguments);
+              final completed =
+                  await (finishGate?.future ?? Future.value(true));
+              updates.add({...arguments, 'active': false});
+              return completed;
+            }
             expect(call.method, 'update');
             updates.add(call.arguments as Map<dynamic, dynamic>);
             return null;
@@ -244,6 +257,138 @@ void main() {
     expect(taps, [2]);
     expect(identical(tester.state(find.byType(TabBar)), originalState), isTrue);
     expect(created, hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
+  ipadTest(
+    'release waits for native glass animation completion before committing once',
+    (tester) async {
+      finishGate = Completer<bool>();
+      final controller = TabController(length: 3, vsync: tester);
+      final taps = <int>[];
+      await tester.pumpWidget(app(tabs(controller, onTap: taps.add)));
+      await tester.pumpAndSettle();
+      final gesture = await hold(tester, tester.getCenter(find.text('栏目0')));
+      await gesture.moveTo(tester.getCenter(find.text('栏目2')));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+      expect(finishes, hasLength(1));
+      final target = finishes.single['rect'] as List;
+      expect(
+        (target[0] as num) + (target[2] as num) / 2,
+        closeTo(tester.getCenter(find.text('栏目2')).dx, 1),
+      );
+      expect(controller.index, 0);
+      expect(taps, isEmpty);
+      // A frame/dependency refresh must not abort the native release animation.
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(updates.last['active'], isTrue);
+      finishGate!.complete(true);
+      await tester.pumpAndSettle();
+      expect(controller.index, 2);
+      expect(taps, [2]);
+      expect(updates.last['active'], isFalse);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    },
+  );
+
+  for (final reason in [
+    'background',
+    'external selection',
+    'new tap',
+    'dispose',
+  ]) {
+    ipadTest('a late native release cannot override $reason', (tester) async {
+      finishGate = Completer<bool>();
+      final controller = TabController(length: 3, vsync: tester);
+      final taps = <int>[];
+      await tester.pumpWidget(app(tabs(controller, onTap: taps.add)));
+      await tester.pumpAndSettle();
+      final gesture = await hold(tester, tester.getCenter(find.text('栏目0')));
+      await gesture.moveTo(tester.getCenter(find.text('栏目2')));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+      expect(finishes, hasLength(1));
+      switch (reason) {
+        case 'background':
+          WidgetsBinding.instance.handleAppLifecycleStateChanged(
+            AppLifecycleState.inactive,
+          );
+        case 'external selection':
+          controller.index = 1;
+        case 'new tap':
+          await tester.tap(find.text('栏目1'));
+        case 'dispose':
+          await tester.pumpWidget(const SizedBox());
+      }
+      await tester.pump();
+      finishGate!.complete(true);
+      await tester.pumpAndSettle();
+      expect(
+        controller.index,
+        reason == 'new tap' || reason == 'external selection' ? 1 : 0,
+      );
+      expect(taps, reason == 'new tap' ? [1] : isEmpty);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+  }
+
+  ipadTest(
+    'release bridge timeout falls back without committing a stale page',
+    (tester) async {
+      finishGate = Completer<bool>();
+      final controller = TabController(length: 2, vsync: tester);
+      final taps = <int>[];
+      await tester.pumpWidget(app(tabs(controller, onTap: taps.add)));
+      await tester.pumpAndSettle();
+      final gesture = await hold(tester, tester.getCenter(find.text('栏目0')));
+      await gesture.moveTo(tester.getCenter(find.text('栏目1')));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(controller.index, 0);
+      expect(taps, isEmpty);
+      expect(find.byType(UiKitView), findsNothing);
+      finishGate!.complete(true);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('栏目1'));
+      await tester.pumpAndSettle();
+      expect(controller.index, 1);
+      expect(taps, [1]);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    },
+  );
+
+  ipadTest('reduce motion is forwarded for a native release without spring', (
+    tester,
+  ) async {
+    final controller = TabController(length: 2, vsync: tester);
+    await tester.pumpWidget(
+      app(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(800, 600),
+            disableAnimations: true,
+          ),
+          child: tabs(controller),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final gesture = await hold(tester, tester.getCenter(find.text('栏目0')));
+    await gesture.moveTo(tester.getCenter(find.text('栏目1')));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(finishes.single['reduceMotion'], isTrue);
+    expect(controller.index, 1);
     await tester.pumpWidget(const SizedBox());
     controller.dispose();
   });

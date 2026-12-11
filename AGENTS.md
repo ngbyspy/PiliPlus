@@ -1,5 +1,9 @@
 # PiliPlus-SPY source
 
+## N-series removal from current source (2026-12-11)
+
+The user explicitly removed ALL N01-N05 features from current dev and formal source, while preserving subsequent work. N01/N02 stay removed; remove N03 FAB thresholds, page/app automatic recovery and extra interaction/semantics/reduced-motion policy, restoring the original 100ms direction-driven SlideTransition. N04/N05 were never introduced and remain excluded. ScrollVisibility and its unused module/analyzer entry are removed. Keep the thin fabTransition helper and broad onNotification signature ONLY to preserve later page callers; they now delegate to ordinary Flutter behavior, not N03. Do not restore whole historical files or merge later dev-only iPad changes into spy/main. This task authorizes only the focused N removal on both branches, not package builds, version/signature changes, cloud queries or device operations. Other current feature policies remain as recorded below.
+
 ## Advertisement skipping accepted for formal source (2026-12-07)
 
 The user has accepted the adskip-v2 feature and authorized promotion to spy/main. See tool/spy/accepted-adskip-v2.md for scope and provenance. Preserve the shared playback implementation, revision watching, stale-page cancellation, original SPY signing/versionCode565512 and Windows data directory. The separate native bar-width experiment remains on spy/dev. This source promotion does not request new packages, Actions queries or IPA downloads; native acceptance for this adskip feature is now user-passed. Older pending/dev-only adskip notes are historical.

@@ -1,44 +1,14 @@
-import 'package:PiliPlus/common/widgets/scroll_intent.dart';
 import 'package:material_ui/material_ui.dart';
 
 mixin BaseFabMixin<T extends StatefulWidget> on State<T>, TickerProvider {
   late bool _isFabVisible = true;
-  final _scrollIntent = ScrollVisibility();
-  late final AppLifecycleListener _lifecycle;
-  bool _tickerEnabled = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _restoreFab);
-  }
-
-  void _restoreFab() {
-    _scrollIntent.reset();
-    showFab();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final enabled = TickerMode.valuesOf(context).enabled;
-    if (enabled && !_tickerEnabled) _restoreFab();
-    _tickerEnabled = enabled;
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
   AnimationController get fabAnimationCtr;
   Animation<Offset> get fabAnimation;
 
   AnimationController _initController() {
     return AnimationController(
       vsync: this,
-      duration: ScrollVisibility.duration,
+      duration: const Duration(milliseconds: 100),
     );
   }
 
@@ -47,67 +17,50 @@ mixin BaseFabMixin<T extends StatefulWidget> on State<T>, TickerProvider {
       Tween<Offset>(
         begin: Offset.zero,
         end: const Offset(0.0, 1.0),
-      ).chain(CurveTween(curve: ScrollVisibility.curve)),
+      ).chain(CurveTween(curve: Curves.easeInOut)),
     );
   }
 
   void showFab() {
     if (!_isFabVisible) {
       _isFabVisible = true;
-      if (MediaQuery.disableAnimationsOf(context)) {
-        fabAnimationCtr.value = 0;
-      } else {
-        fabAnimationCtr.reverse();
-      }
+      fabAnimationCtr.reverse();
     }
   }
 
   void hideFab() {
     if (_isFabVisible) {
       _isFabVisible = false;
-      if (MediaQuery.disableAnimationsOf(context)) {
-        fabAnimationCtr.value = 1;
-      } else {
-        fabAnimationCtr.forward();
-      }
+      fabAnimationCtr.forward();
     }
   }
 
   Widget fabAnimWrapper({required Widget child}) {
-    return NotificationListener<ScrollNotification>(
+    return NotificationListener<UserScrollNotification>(
       onNotification: onNotification,
       child: child,
     );
   }
 
   bool onNotification(ScrollNotification notification) {
-    switch (_scrollIntent.update(notification)) {
+    // Retain the broad signature used by later page overrides; only the
+    // original direction notification controls visibility.
+    if (notification is! UserScrollNotification) return false;
+    switch (notification.direction) {
       case .forward:
         showFab();
       case .reverse:
         hideFab();
-      case .idle || null:
+      case .idle:
         break;
     }
     return false;
   }
 
-  Widget fabTransition({required Widget child}) => AnimatedBuilder(
-    animation: fabAnimationCtr,
+  // Keep later callers intact while using the original Flutter transition.
+  Widget fabTransition({required Widget child}) => SlideTransition(
+    position: fabAnimation,
     child: child,
-    builder: (context, child) {
-      final hidden = fabAnimationCtr.isForwardOrCompleted;
-      return IgnorePointer(
-        ignoring: hidden,
-        child: ExcludeSemantics(
-          excluding: hidden,
-          child: FractionalTranslation(
-            translation: fabAnimation.value,
-            child: child,
-          ),
-        ),
-      );
-    },
   );
 }
 

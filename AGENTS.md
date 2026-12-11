@@ -1,5 +1,9 @@
 # PiliPlus-SPY source
 
+## N-series removal from current source (2026-12-11)
+
+The user explicitly removed ALL N01-N05 features from current dev and formal source, while preserving subsequent work. N01/N02 stay removed; remove N03 FAB thresholds, page/app automatic recovery and extra interaction/semantics/reduced-motion policy, restoring the original 100ms direction-driven SlideTransition. N04/N05 were never introduced and remain excluded. ScrollVisibility and its unused module/analyzer entry are removed. Keep the thin fabTransition helper and broad onNotification signature ONLY to preserve later page callers; they now delegate to ordinary Flutter behavior, not N03. Do not restore whole historical files or merge later dev-only iPad changes into spy/main. This task authorizes only the focused N removal on both branches, not package builds, version/signature changes, cloud queries or device operations. Other current feature policies remain as recorded below.
+
 ## Current native spring motion correction (2026-12-11)
 
 The user reports the hold-and-drag shape is close but lacks spring/bounce and prefers native interfaces. Continue completing this correction and IPA delivery without an unnecessary confirmation stop, per the latest user instruction. Use real UIGlassEffect and publicly documented UIView.animate(springDuration:bounce:...) for appearance, center/size retargeting and release. No custom per-frame spring physics, private API/view extraction, permanent buttons or layout replacement. Motion choreography and gestures remain app-owned; do NOT describe this as exact reuse of UITabBar's entire internal animation system. isInteractive alone does not grant UITabBar behavior to a passive platform view.

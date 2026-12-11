@@ -1,4 +1,5 @@
 import 'package:PiliPlus/pages/common/fab_mixin.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,7 +54,6 @@ class _HostState extends State<_Host>
       ),
     ),
   );
-  // The mixin reads this State's MediaQuery, so the test also configures the root.
   void update(
     double delta, {
     AxisDirection axis = AxisDirection.down,
@@ -80,6 +80,19 @@ class _HostState extends State<_Host>
           : null,
     ).dispatch(sender);
   }
+
+  void direction(ScrollDirection direction) => UserScrollNotification(
+    metrics: FixedScrollMetrics(
+      minScrollExtent: 0,
+      maxScrollExtent: 2000,
+      pixels: 100,
+      viewportDimension: 500,
+      axisDirection: AxisDirection.down,
+      devicePixelRatio: 1,
+    ),
+    context: sender,
+    direction: direction,
+  ).dispatch(sender);
 
   void end({double pixels = 100}) => ScrollEndNotification(
     metrics: FixedScrollMetrics(
@@ -109,107 +122,120 @@ void main() {
       ),
     ),
   );
+
   testWidgets(
-    'nested page scrolling hides actions without flashing on small reverse gestures',
-    (tester) async {
+    'nested scrolling restores the original small-reversal response',
+    (
+      tester,
+    ) async {
       await start(tester, nested: true);
       await tester.drag(find.byType(ListView), const Offset(0, -400));
       await tester.pumpAndSettle();
       expect(key.currentState!.fabAnimationCtr.value, 1);
       await tester.drag(find.byType(ListView), const Offset(0, 20));
       await tester.pumpAndSettle();
-      expect(key.currentState!.fabAnimationCtr.value, 1);
-      await tester.drag(find.byType(ListView), const Offset(0, 140));
-      await tester.pumpAndSettle();
       expect(key.currentState!.fabAnimationCtr.value, 0);
     },
   );
-  testWidgets(
-    'horizontal lists and minor direction changes do not toggle the floating action',
-    (tester) async {
-      await start(tester);
-      key.currentState!.update(200, axis: AxisDirection.right);
-      key.currentState!.update(-200, axis: AxisDirection.right);
-      for (final delta in [8.0, -6.0, 7.0, -10.0]) {
-        key.currentState!.update(delta);
-      }
-      await tester.pumpAndSettle();
-      expect(key.currentState!.fabAnimationCtr.value, 0);
-      await tester.tap(find.text('回复'));
-      expect(key.currentState!.taps, 1);
-    },
-  );
-  testWidgets(
-    'downward intent hides; small upward motion and stopping do not make it pop back',
-    (tester) async {
-      await start(tester);
-      key.currentState!
-        ..update(12)
-        ..update(12);
-      await tester.pumpAndSettle();
-      expect(key.currentState!.fabAnimationCtr.value, 1);
-      key.currentState!
-        ..update(-20)
-        ..end();
-      await tester.pumpAndSettle();
-      expect(key.currentState!.fabAnimationCtr.value, 1);
-      key.currentState!
-        ..update(-24)
-        ..update(-24);
-      await tester.pumpAndSettle();
-      expect(key.currentState!.fabAnimationCtr.value, 0);
-    },
-  );
-  testWidgets(
-    'programmatic updates do not hide actions and reaching the top restores them',
-    (tester) async {
-      await start(tester);
-      key.currentState!.update(100, user: false);
-      await tester.pumpAndSettle();
-      expect(key.currentState!.fabAnimationCtr.value, 0);
-      key.currentState!.update(60);
-      await tester.pumpAndSettle();
-      expect(key.currentState!.fabAnimationCtr.value, 1);
-      key.currentState!.end(pixels: 0);
-      await tester.pumpAndSettle();
-      expect(key.currentState!.fabAnimationCtr.value, 0);
-    },
-  );
-  testWidgets(
-    'hiding actions cannot intercept taps and animation does not rebuild their material',
-    (tester) async {
-      await start(tester);
-      final builds = key.currentState!.childBuilds;
-      key.currentState!.update(30);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 90));
-      final ignore = find
-          .ancestor(of: find.text('回复'), matching: find.byType(IgnorePointer))
-          .first;
-      expect(tester.widget<IgnorePointer>(ignore).ignoring, isTrue);
-      await tester.tap(find.text('回复'), warnIfMissed: false);
-      expect(key.currentState!.taps, 0);
-      await tester.pumpAndSettle();
-      expect(key.currentState!.childBuilds, builds);
-    },
-  );
-  testWidgets(
-    'rapid reversal continues from visible position; reduced motion reaches the target directly',
-    (tester) async {
-      await start(tester);
-      key.currentState!.hideFab();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 70));
-      final visible = key.currentState!.fabAnimation.value;
-      key.currentState!.showFab();
-      expect(key.currentState!.fabAnimation.value, visible);
-      await tester.pumpAndSettle();
-      expect(key.currentState!.fabAnimationCtr.value, 0);
-      await start(tester, reduce: true);
-      key.currentState!.hideFab();
-      expect(key.currentState!.fabAnimationCtr.value, 1);
-      key.currentState!.showFab();
-      expect(key.currentState!.fabAnimationCtr.value, 0);
-    },
-  );
+
+  testWidgets('direction notifications need no accumulated distance', (
+    tester,
+  ) async {
+    await start(tester);
+    key.currentState!.direction(ScrollDirection.reverse);
+    await tester.pumpAndSettle();
+    expect(key.currentState!.fabAnimationCtr.value, 1);
+    key.currentState!.direction(ScrollDirection.forward);
+    await tester.pumpAndSettle();
+    expect(key.currentState!.fabAnimationCtr.value, 0);
+  });
+
+  testWidgets('updates and scroll-end events do not force visibility', (
+    tester,
+  ) async {
+    await start(tester);
+    key.currentState!
+      ..update(160)
+      ..update(160, user: false);
+    await tester.pumpAndSettle();
+    expect(key.currentState!.fabAnimationCtr.value, 0);
+    key.currentState!.direction(ScrollDirection.reverse);
+    await tester.pumpAndSettle();
+    key.currentState!
+      ..update(-160)
+      ..end(pixels: 0)
+      ..direction(ScrollDirection.idle);
+    await tester.pumpAndSettle();
+    expect(key.currentState!.fabAnimationCtr.value, 1);
+  });
+
+  testWidgets('cached page and app resume do not automatically show actions', (
+    tester,
+  ) async {
+    final enabled = ValueNotifier(true);
+    await tester.pumpWidget(
+      ValueListenableBuilder<bool>(
+        valueListenable: enabled,
+        child: MaterialApp(home: _Host(key: key)),
+        builder: (_, value, child) => TickerMode(enabled: value, child: child!),
+      ),
+    );
+    key.currentState!.hideFab();
+    await tester.pumpAndSettle();
+    enabled.value = false;
+    await tester.pump();
+    enabled.value = true;
+    await tester.pumpAndSettle();
+    expect(key.currentState!.fabAnimationCtr.value, 1);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(key.currentState!.fabAnimationCtr.value, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+    enabled.dispose();
+  });
+
+  testWidgets('ordinary SlideTransition keeps the visible action clickable', (
+    tester,
+  ) async {
+    await start(tester);
+    final builds = key.currentState!.childBuilds;
+    final transition = find
+        .ancestor(of: find.text('回复'), matching: find.byType(SlideTransition))
+        .first;
+    expect(
+      tester.widget<SlideTransition>(transition).position,
+      same(key.currentState!.fabAnimation),
+    );
+    key.currentState!.hideFab();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 30));
+    final screen = Offset.zero & tester.getSize(find.byType(Scaffold));
+    final visible = tester
+        .getRect(find.byType(FloatingActionButton))
+        .intersect(screen);
+    expect(visible.isEmpty, isFalse);
+    await tester.tapAt(visible.center);
+    expect(key.currentState!.taps, 1);
+    await tester.pumpAndSettle();
+    expect(key.currentState!.childBuilds, builds);
+  });
+
+  testWidgets('original 100ms animation has no extra reduced-motion override', (
+    tester,
+  ) async {
+    await start(tester, reduce: true);
+    expect(
+      key.currentState!.fabAnimationCtr.duration,
+      const Duration(milliseconds: 100),
+    );
+    key.currentState!.hideFab();
+    expect(key.currentState!.fabAnimationCtr.value, 0);
+    await tester.pumpAndSettle();
+    expect(key.currentState!.fabAnimationCtr.value, 1);
+    key.currentState!.showFab();
+    expect(key.currentState!.fabAnimationCtr.value, 1);
+    await tester.pumpAndSettle();
+    expect(key.currentState!.fabAnimationCtr.value, 0);
+  });
 }

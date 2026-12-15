@@ -210,13 +210,13 @@ class _SearchResultPageState extends State<SearchResultPage>
             tabs.preferredSize.height +
             tabPadding.top,
         controller: _tabController,
-        pages: pages.map((page) => ViewSafeArea(child: page)).toList(),
+        pages: pages.map((page) => ViewSafeArea.horizontal(child: page)).toList(),
         underlaps: {for (var index = 0; index < pages.length; index++) index},
         leadingSpaces: const {},
         toolbar: Column(
           children: [
             appBar,
-            ViewSafeArea(child: tabs),
+            ViewSafeArea.horizontal(child: tabs),
           ],
         ),
       ),

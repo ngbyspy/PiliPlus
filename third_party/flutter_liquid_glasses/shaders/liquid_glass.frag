@@ -162,24 +162,7 @@ void sourceOver(inout vec3 color, inout float alpha, vec3 source, float coverage
     alpha = coverage + alpha * (1.0 - coverage);
 }
 
-void main() {
-    vec2 coord = FlutterFragCoord().xy;
-    vec2 cardScale = max(u_card_scale, vec2(0.0001));
-    vec2 localCoord = (coord - u_card_origin) / cardScale;
-    vec2 halfSize = u_card_size / cardScale * 0.5;
-    vec2 centeredCoord = localCoord - halfSize;
-
-    float radius = radiusAt(centeredCoord, u_corner_radii);
-    float sd = sdRoundedRect(centeredCoord, halfSize, radius);
-
-    // --- 1. Clip: ±0.5px AA centered ON the edge — crisp glass boundary ---
-    // (discard is not permitted in Impeller runtime effects — emit transparent)
-    float edgeAlpha = 1.0 - smoothstep(-0.5, 0.5, sd);
-    if (sd > 0.5) {
-        fragColor = vec4(0.0);
-        return;
-    }
-
+vec4 glassColor(vec2 coord, vec2 cardScale, vec2 centeredCoord, vec2 halfSize, float radius, float sd) {
     // --- 2. Backdrop sample (the inner ImageFilter.blur already applied) ---
     vec4 backdrop = sampleBackdrop(coord);
     vec3 color = backdrop.rgb;
@@ -270,5 +253,26 @@ void main() {
     // Dispersion's unequal channel weights can exceed averaged alpha at a
     // transparent boundary. Clamp to representable premultiplied coverage, and
     // apply the geometric AA to all four channels, not just alpha.
-    fragColor = vec4(clamp(color, vec3(0.0), vec3(alpha)), alpha) * edgeAlpha;
+    return vec4(clamp(color, vec3(0.0), vec3(alpha)), alpha);
+}
+
+void main() {
+    vec2 coord = FlutterFragCoord().xy;
+    vec2 cardScale = max(u_card_scale, vec2(0.0001));
+    vec2 localCoord = (coord - u_card_origin) / cardScale;
+    vec2 halfSize = u_card_size / cardScale * 0.5;
+    vec2 centeredCoord = localCoord - halfSize;
+
+    float radius = radiusAt(centeredCoord, u_corner_radii);
+    float sd = sdRoundedRect(centeredCoord, halfSize, radius);
+
+    // --- 1. Clip: ±0.5px AA centered ON the edge — crisp glass boundary ---
+    // (discard is not permitted in Impeller runtime effects — emit transparent)
+    float edgeAlpha = 1.0 - smoothstep(-0.5, 0.5, sd);
+    // Keep one exit in main for Windows shader compilation with texture samplers.
+    if (sd > 0.5) {
+        fragColor = vec4(0.0);
+    } else {
+        fragColor = glassColor(coord, cardScale, centeredCoord, halfSize, radius, sd) * edgeAlpha;
+    }
 }

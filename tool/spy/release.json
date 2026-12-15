@@ -1,17 +1,17 @@
 {
   "product": "PiliPlus-SPY",
-  "upstreamCommit": "217fb54f51f6764176319bbdedab2a7522d75401",
+  "upstreamCommit": "7929ad2322678278d5e88df0736b3871af00a8aa",
   "version": "2.2.1",
   "relationship": "vertical",
   "upstreamFixes": [
     "history-row-overflow"
   ],
   "improvementRevision": 1,
-  "revision": 13,
+  "revision": 14,
   "displayVersion": "2.2.1.1",
-  "tag": "spy-v2.2.1.1-r13",
+  "tag": "spy-v2.2.1.1-r14",
   "androidRenderer": "impeller",
-  "androidVersionCode": 5655,
+  "androidVersionCode": 5681,
   "androidReleaseEnabled": true,
   "androidApplicationId": "com.ngbyspy.piliplus.spy",
   "androidDisplayName": "PiliPlus SPY",
@@ -19,14 +19,15 @@
   "androidCertificateSha256": "b9b273a5fb00a430b4d0a7722f666db916ba1788fca6b913d989a859e335acbc",
   "androidUpdateFrom": {
     "applicationId": "com.ngbyspy.piliplus.spy",
-    "versionCode": 565511,
+    "versionCode": 565512,
     "certificateSha256": "b9b273a5fb00a430b4d0a7722f666db916ba1788fca6b913d989a859e335acbc",
-    "sha256": "51dff7a6e80279d3d23bc999b24cb5481208b2cf2fdcd8b784938b36395c8198",
-    "file": "spy-v2.2.1.1-r12/Android/PiliPlus-SPY-2.2.1.1-android-arm64-release.apk"
+    "sha256": "b797f4644770dc5278c036ce291b45047c5046101837033eb7c8bcd382db5a74",
+    "file": "spy-v2.2.1.1-r13/Android/PiliPlus-SPY-2.2.1.1-android-arm64-release.apk"
   },
-  "iosBuildNumber": "5655",
+  "iosBuildNumber": "5681",
   "iosBundleId": "com.spy.piliPlus",
   "iosDevelopmentBundleId": "com.spy.piliPlus.dev",
   "applicationId": "com.example.piliplus",
-  "windowsExecutable": "piliplus.exe"
+  "windowsExecutable": "piliplus.exe",
+  "androidVersionCodeFrozen": true
 }

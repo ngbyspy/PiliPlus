@@ -41,7 +41,15 @@ function Assert-SpyReleasePolicy([string]$Source, $Release) {
     $previous = $Release.androidUpdateFrom
     if ($Release.androidApplicationId -cne 'com.ngbyspy.piliplus.spy' -or $previous.applicationId -cne $Release.androidApplicationId) { throw 'Android releases must retain the user-selected SPY package identity' }
     if ($Release.androidCertificateSha256 -cne $previous.certificateSha256 -or $Release.androidCertificateSha256 -cnotmatch '^[0-9a-f]{64}$') { throw 'Android certificate must match the preceding SPY package' }
-    if ($Release.androidPackageVersionCode -ne ($previous.versionCode + 1)) { throw 'Android SPY native versionCode must increment its preceding package by one' }
+    if ($Release.PSObject.Properties['androidVersionCodeFrozen'] -and $Release.androidVersionCodeFrozen -eq $true) {
+        if ($previous.versionCode -ne 565512 -or $Release.androidPackageVersionCode -ne 565512 -or
+            $previous.sha256 -cne 'b797f4644770dc5278c036ce291b45047c5046101837033eb7c8bcd382db5a74' -or
+            $previous.certificateSha256 -cne 'b9b273a5fb00a430b4d0a7722f666db916ba1788fca6b913d989a859e335acbc') {
+            throw 'Only the verified r13 signing lineage and versionCode 565512 support frozen installation codes'
+        }
+    } elseif ($Release.androidPackageVersionCode -ne ($previous.versionCode + 1)) {
+        throw 'Android SPY native versionCode must increment its preceding package by one'
+    }
     if ($previous.sha256 -cnotmatch '^[0-9a-f]{64}$' -or $previous.file -match '(^/|\\|(^|/)\.\.(/|$)|:)') { throw 'Invalid Android upgrade baseline' }
     foreach ($bundleId in @($Release.iosBundleId,$Release.iosDevelopmentBundleId)) {
         if ($bundleId -cnotmatch '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$') { throw 'Invalid iOS default Bundle ID' }
@@ -144,7 +152,7 @@ function Prepare-SpySdk($Context, [string]$Platform, [string]$SdkRoot) {
         $suffix = if ($Platform -eq 'Android') { '' } else { '-' + $Platform.ToLowerInvariant() }
         $SdkRoot = Join-Path $Context.cache "flutter/flutter-$($config.flutterVersion)$suffix/flutter"
     }
-    if (-not (Test-Path -LiteralPath $SdkRoot)) { throw 'Pinned SDK is missing; prepare Flutter 3.47.9 or provide -SdkRoot' }
+    if (-not (Test-Path -LiteralPath $SdkRoot)) { throw 'Pinned SDK is missing; prepare Flutter 3.50.3 or provide -SdkRoot' }
     $sdk = (Resolve-Path -LiteralPath $SdkRoot).Path
     if ((Get-SpyGit $sdk @('rev-parse','HEAD')) -cne $config.frameworkCommit) { throw 'Unexpected Flutter framework commit' }
     $targets = [Collections.Generic.HashSet[string]]::new()
@@ -215,7 +223,7 @@ function Prepare-SpyDependencies($Context, [string]$Platform) {
         $version = [regex]::Match([IO.File]::ReadAllText((Join-Path $original 'pubspec.yaml')),'(?m)^version:\s*(\S+)').Groups[1].Value
         if (-not $version) { throw 'Resolved UI package has no version' }
         $patchNames = if ($name -eq 'cupertino_ui') { @('lib/scripts/cupertino/bottom_sheet_ios_flutter.patch') } else {
-            @('modal_barrier_material','navigation_drawer','popup_menu','fab','text_field','scaffold','refresh_indicator','tabs') | ForEach-Object { "lib/scripts/material/$_.patch" }
+            @('modal_barrier_material','navigation_drawer','popup_menu','fab','text_field','scaffold','tabs','hero_controller') | ForEach-Object { "lib/scripts/material/$_.patch" }
             if ($Platform -eq 'Android') { 'lib/scripts/material/bottom_sheet_android.patch' }
             if ($Platform -eq 'iOS') { 'lib/scripts/material/bottom_sheet_ios_flutter_material.patch' }
             'lib/scripts/material/advanced_materials.patch'

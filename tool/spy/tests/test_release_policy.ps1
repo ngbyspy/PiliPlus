@@ -9,6 +9,19 @@ $rejected = $false
 try { Assert-SpyReleasePolicy $source $release } catch { $rejected = $true }
 if (-not $rejected) { throw 'An inflated Android versionCode could block later upstream updates' }
 $release = Get-Content -LiteralPath (Join-Path $source 'tool/spy/release.json') -Raw | ConvertFrom-Json
+if ($release.PSObject.Properties['androidVersionCodeFrozen'] -and $release.androidVersionCodeFrozen) {
+    $release.androidPackageVersionCode++
+    $rejected = $false
+    try { Assert-SpyReleasePolicy $source $release } catch { $rejected = $true }
+    if (-not $rejected) { throw 'Frozen releases cannot advance versionCode' }
+    $release.androidPackageVersionCode--
+    $release.androidUpdateFrom.sha256 = '0' * 64
+    $rejected = $false
+    try { Assert-SpyReleasePolicy $source $release } catch { $rejected = $true }
+    if (-not $rejected) { throw 'Frozen releases require the accepted r13 APK' }
+    $release = Get-Content -LiteralPath (Join-Path $source 'tool/spy/release.json') -Raw | ConvertFrom-Json
+    $release.androidVersionCodeFrozen = $false
+}
 $release.androidPackageVersionCode = $release.androidUpdateFrom.versionCode
 $rejected = $false
 try { Assert-SpyReleasePolicy $source $release } catch { $rejected = $true }

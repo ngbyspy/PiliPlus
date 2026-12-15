@@ -19,6 +19,8 @@ class _Shell extends MainController {
   @override
   // ignore: must_call_super
   void onInit() {
+    // The real MainPage chooses the navigation layout in didChangeDependencies.
+    useBottomNav = true;
     if (sync) {
       barOffset = 0.0.obs;
     } else {
@@ -116,6 +118,24 @@ void main() {
         active.dispose();
       },
     );
+
+    testWidgets('sidebar ignores feed scrolling (sync=$sync)', (tester) async {
+      Get.put<AccountService>(_Account());
+      final shell = Get.put<MainController>(_Shell(sync));
+      shell.useBottomNav = false;
+      final scroll = ScrollController();
+      await tester.pumpWidget(MaterialApp(home: _Feed(scroll)));
+      await tester.drag(find.byType(ListView), const Offset(0, -180));
+      await tester.pumpAndSettle();
+      expect(scroll.offset, greaterThan(0));
+      if (sync) {
+        expect(shell.barOffset!.value, 0);
+      } else {
+        expect(shell.showBottomBar!.value, isTrue);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+      scroll.dispose();
+    });
 
     testWidgets('small scroll changes follow the selected mode (sync=$sync)', (
       tester,

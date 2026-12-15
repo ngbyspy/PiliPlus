@@ -161,7 +161,7 @@ class _FollowPageState extends State<FollowPage>
       Success() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ViewSafeArea(
+          ViewSafeArea.horizontal(
             child: IpadGlassTabBar(
               reactiveItems: true,
               itemsBuilder: () => _followController.tabs.map((item) {

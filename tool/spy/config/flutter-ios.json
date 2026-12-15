@@ -1,11 +1,11 @@
 {
-  "flutterVersion": "3.47.9",
-  "frameworkCommit": "c197ca5199e9ee5661e865596c9c07294dfab51c",
-  "dartVersion": "3.13.7",
+  "flutterVersion": "3.50.3",
+  "frameworkCommit": "493b58a7f990b9f69491a0116208c713946ece77",
+  "dartVersion": "3.14.3",
   "archiveUrl": null,
   "archiveSha256": null,
   "archiveSize": null,
-  "upstreamPatchDriverSha256": "5d5c815f8904e6d0ca367ef4a0beee381d86b7fdb713ab0385905f4c588c4e8c",
+  "upstreamPatchDriverSha256": "d95be409b02b5233f3a60040cc4d6541a89c95c9417bed80d9cdd04833fecd0b",
   "patches": [
     {
       "path": "lib/scripts/modal_barrier.patch",
@@ -21,11 +21,11 @@
     },
     {
       "path": "lib/scripts/image_anim.patch",
-      "sha256": "4bcfff476a8b39d19601f01a2914b989cf29037500ee78c1a7c93b8ccf4831ef"
+      "sha256": "e1b881350ce8be8c6d1e911cffdba3e149b1981348e332d80d5a49f0080f5376"
     },
     {
       "path": "lib/scripts/layout_builder.patch",
-      "sha256": "0768fe076da2445f469beb35ca5c9515a9baec8efac3eee2220752b09b8f3af0"
+      "sha256": "2354555b545c6dc19ce3ac7706eac058d1332bb275f282ca46602e9ec062080b"
     },
     {
       "path": "lib/scripts/navigation_drawer.patch",
@@ -49,7 +49,7 @@
     },
     {
       "path": "lib/scripts/editable_text.patch",
-      "sha256": "1fc9c52fd9e3ddcbc23fcc80520d7065940c5f3f01f9cafab0d4ad4585d9a3d0"
+      "sha256": "8a798c85b444ab076d6281f9c699f15a52bb9685cb0ae0cc5137de77a679ea01"
     },
     {
       "path": "lib/scripts/text_field.patch",
@@ -88,10 +88,6 @@
       "sha256": "481c5868ac42b0fce5059111b1ed3aa25fcc04a6072ed28f42bb38dfba9bc30e"
     },
     {
-      "path": "lib/scripts/refresh_indicator.patch",
-      "sha256": "34d98cd7fc1ae7fe1ad9ff99dbb36502c7877b99cb3f3a52c791d33e608cd38d"
-    },
-    {
       "path": "lib/scripts/double_tap_gesture.patch",
       "sha256": "85cf0e1f8205383d005eb8097be9fdff560a3b58878e6d0ae73763909f1ca638"
     },
@@ -100,19 +96,23 @@
       "sha256": "ad626bbd8eb62160e3ff01f2b43335c49eb8a282334a6fb991a4e00645a7b089"
     },
     {
+      "path": "lib/scripts/hero.patch",
+      "sha256": "6c5a0a7bfecebd41bfe2079e2692c140d698d0b16ec4e00ca420e2afec424f96"
+    },
+    {
       "path": "lib/scripts/scroll_view.patch",
       "sha256": "2d28351a290d762ce8d093da6c9d6ff6cc7e34053d487dd074bd826613b1c5ba"
     },
     {
       "path": "lib/scripts/bottom_sheet_ios_flutter.patch",
-      "sha256": "4cee4e14393a5815112c535d424d60ade3f250f531ca6a5829d6cc153ae10a7e"
+      "sha256": "d4536d12613495d4389b48b071854cf36be5d79f7e440f01de7c7bd073474547"
     },
     {
       "path": "lib/scripts/navigator.patch",
       "sha256": "13f0d4e6da6a04848fba182846a2fa0d512d4380a5121d668dc44f629db7276c"
     }
   ],
-  "upstreamCommit": "217fb54f51f6764176319bbdedab2a7522d75401",
+  "upstreamCommit": "7929ad2322678278d5e88df0736b3871af00a8aa",
   "sourcePatches": [
     {
       "path": "lib/scripts/bottom_sheet_ios_piliplus.patch",

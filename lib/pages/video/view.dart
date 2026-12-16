@@ -231,23 +231,14 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     return plPlayerController?.play();
   }
 
+  final _isPlaying = false.obs;
+  double _pinnedHeaderHeight = kToolbarHeight;
+
   // 播放器状态监听
   Future<void> playerListener(PlayerStatus status) async {
     _overlayContext?.refresh();
 
-    final state = videoDetailController.scrollKey.currentState;
-    if (state != null && state.mounted) {
-      final position = (state.outerController as ExtendedNestedScrollController)
-          .nestedPositions
-          .single;
-      if (status.isPlaying && position.pixels != 0) {
-        position.localJumpTo(0);
-      }
-      position.applyContentDimensions(
-        position.minScrollExtent,
-        position.maxScrollExtent + videoDetailController.lastPinnedHeight,
-      );
-    }
+    _isPlaying.value = status.isPlaying;
 
     if (status.isCompleted) {
       // The host chooses the next part/video. A member's local repeat preference
@@ -344,6 +335,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   @override
   void dispose() {
     _clearOverlay();
+    _isPlaying.close();
 
     plPlayerController
       ?..removeStatusLister(playerListener)
@@ -508,27 +500,20 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     );
   }
 
-  double _pinnedHeaderSliverHeightBuilder(double viewportDimension) {
-    if (videoDetailController.tmpVideoHeight case final height?) {
-      videoDetailController.tmpVideoHeight = null;
-      return videoDetailController.lastPinnedHeight = height;
-    }
-    final isFullScreen = this.isFullScreen;
-    return videoDetailController.lastPinnedHeight = isFullScreen || !isPortrait
-        ? viewportDimension
-        : (plPlayerController?.playerStatus.isPlaying ?? false)
-        ? videoDetailController.minVideoHeight
-        : kToolbarHeight;
-  }
+  void _setPinnedHeight(double height) => _pinnedHeaderHeight = height;
 
   List<Widget> _headerSliverBuilder(bool isPipMode) {
+    final player = videoPlayer();
     return [
-      VideoHeader(
-        padding: padding,
-        isVertical: videoDetailController.isVertical.value,
-        isFullScreen: isFullScreen || !isPortrait || isPipMode,
-        callback: videoDetailController.onSetVideoConstraints,
-        child: videoPlayer(),
+      Obx(
+        () => VideoHeader(
+          padding: padding,
+          isVertical: videoDetailController.isVertical.value,
+          isFullScreen: isFullScreen || !isPortrait || isPipMode,
+          isPlaying: _isPlaying.value,
+          onPinnedHeight: _setPinnedHeight,
+          child: player,
+        ),
       ),
     ];
   }
@@ -545,7 +530,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         key: videoDetailController.scrollKey,
         controller: videoDetailController.scrollCtr,
         scrollBehavior: const NoOverscrollIndicator(),
-        pinnedHeaderSliverHeightBuilder: _pinnedHeaderSliverHeightBuilder,
+        pinnedHeaderSliverHeightBuilder: (_) => _pinnedHeaderHeight,
         headerSliverBuilder: (_, _) => _headerSliverBuilder(isPipMode),
         body: MiniScaffold(
           key: videoDetailController.childKey,

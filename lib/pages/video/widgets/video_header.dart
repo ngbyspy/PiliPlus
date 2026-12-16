@@ -20,19 +20,14 @@
 import 'dart:math' as math;
 
 import 'package:PiliPlus/common/style.dart';
-import 'package:flutter/foundation.dart' show clampDouble;
+import 'package:flutter/foundation.dart'
+    show clampDouble, precisionErrorTolerance;
 import 'package:flutter/rendering.dart'
-    show SliverGeometry, RenderSliverSingleBoxAdapter, SliverConstraints;
+    show SliverGeometry, RenderSliverSingleBoxAdapter;
 import 'package:material_ui/material_ui.dart';
 import 'package:piliplus_share/video_box_constraints.dart';
 
 const _kMinExtent = kToolbarHeight;
-
-typedef VideoHeaderCallback = void Function(
-  double videoHeight,
-  double minVideoHeight,
-  double maxVideoHeight,
-);
 
 class VideoHeader extends SingleChildRenderObjectWidget {
   const VideoHeader({
@@ -40,14 +35,16 @@ class VideoHeader extends SingleChildRenderObjectWidget {
     required this.isVertical,
     required this.isFullScreen,
     required this.padding,
-    required this.callback,
+    required this.isPlaying,
+    required this.onPinnedHeight,
     required super.child,
   });
 
   final bool isVertical;
   final bool isFullScreen;
   final EdgeInsets padding;
-  final VideoHeaderCallback callback;
+  final bool isPlaying;
+  final ValueChanged<double> onPinnedHeight;
 
   @override
   RenderObject createRenderObject(BuildContext context) {
@@ -55,7 +52,8 @@ class VideoHeader extends SingleChildRenderObjectWidget {
       isVertical: isVertical,
       isFullScreen: isFullScreen,
       padding: padding,
-      callback: callback,
+      isPlaying: isPlaying,
+      onPinnedHeight: onPinnedHeight,
     );
   }
 
@@ -66,6 +64,8 @@ class VideoHeader extends SingleChildRenderObjectWidget {
   ) {
     renderObject
       ..padding = padding
+      ..isPlaying = isPlaying
+      ..onPinnedHeight = onPinnedHeight
       ..isVertical = isVertical
       ..isFullScreen = isFullScreen;
   }
@@ -75,13 +75,26 @@ class _RenderVideoHeader extends RenderSliverSingleBoxAdapter {
   _RenderVideoHeader({
     required this._isVertical,
     required this._isFullScreen,
-    required this.padding,
-    required this._callback,
+    required this._padding,
+    required this._isPlaying,
+    required this.onPinnedHeight,
   });
 
-  final VideoHeaderCallback _callback;
+  ValueChanged<double> onPinnedHeight;
 
-  EdgeInsets padding;
+  EdgeInsets _padding;
+  set padding(EdgeInsets value) {
+    if (_padding == value) return;
+    _padding = value;
+    markNeedsLayout();
+  }
+
+  bool _isPlaying;
+  set isPlaying(bool value) {
+    if (_isPlaying == value) return;
+    _isPlaying = value;
+    markNeedsLayout();
+  }
 
   bool _isFullScreen;
   bool get isFullScreen => _isFullScreen;
@@ -99,98 +112,70 @@ class _RenderVideoHeader extends RenderSliverSingleBoxAdapter {
     markNeedsLayout();
   }
 
-  late double _videoHeight;
-  late double _minVideoHeight;
-  late double _maxVideoHeight;
-  SliverConstraints? _constraints;
-  void _initIfNeeded(SliverConstraints constraints) {
-    if (_constraints == constraints) {
-      _initVideoHeight();
-      return;
-    }
-
-    _constraints = constraints;
-    final crossExtent = constraints.crossAxisExtent;
-    final mainExtent = constraints.viewportMainAxisExtent + padding.top;
-    final double shortestSide, longestSide;
-    if (crossExtent > mainExtent) {
-      longestSide = crossExtent;
-      shortestSide = mainExtent;
-    } else {
-      longestSide = mainExtent;
-      shortestSide = crossExtent;
-    }
-    _minVideoHeight = shortestSide / Style.aspectRatio16x9;
-    _maxVideoHeight = math.max(longestSide * 0.65, shortestSide);
-    _initVideoHeight();
-  }
-
-  void _initVideoHeight() {
-    _videoHeight = isVertical ? _maxVideoHeight : _minVideoHeight;
-    _callback(_videoHeight, _minVideoHeight, _maxVideoHeight);
-  }
-
   @override
   void performLayout() {
     final constraints = this.constraints;
+    final width = constraints.crossAxisExtent;
+    final viewportHeight = constraints.viewportMainAxisExtent;
 
+    final double videoHeight, minVideoHeight, pinnedHeight;
     if (isFullScreen) {
-      final crossExtent = constraints.crossAxisExtent;
-      final mainExtent = constraints.viewportMainAxisExtent;
-      child!.layout(
-        VideoBoxConstraints.tightFor(
-          width: crossExtent,
-          height: mainExtent,
-          videoHeight: mainExtent,
-          minVideoHeight: mainExtent,
-        ),
-      );
-      geometry = SliverGeometry(
-        scrollExtent: mainExtent,
-        paintExtent: mainExtent,
-        layoutExtent: mainExtent,
-        maxPaintExtent: mainExtent,
-        maxScrollObstructionExtent: _kMinExtent,
-        cacheExtent: mainExtent,
-      );
+      videoHeight = minVideoHeight = pinnedHeight = viewportHeight;
     } else {
-      _initIfNeeded(constraints);
-
-      final double shrinkOffset = math.min(
-        constraints.scrollOffset,
-        _videoHeight,
+      final shortestSide = math.min(width, viewportHeight + _padding.top);
+      final normalHeight = math.max(
+        _kMinExtent,
+        shortestSide / Style.aspectRatio16x9,
       );
-      final childExtent = math.max(_kMinExtent, _videoHeight - shrinkOffset);
-      final childSize = Size(constraints.crossAxisExtent, childExtent);
-      child!.layout(
-        VideoBoxConstraints.tight(
-          childSize,
-          videoHeight: _videoHeight,
-          minVideoHeight: _minVideoHeight,
-        ),
-      );
-      final double effectiveRemainingPaintExtent = math.max(
-        0,
-        constraints.remainingPaintExtent - constraints.overlap,
-      );
-      final double layoutExtent = clampDouble(
-        _videoHeight - constraints.scrollOffset,
-        0.0,
-        effectiveRemainingPaintExtent,
-      );
-      geometry = SliverGeometry(
-        scrollExtent: _videoHeight,
-        paintOrigin: constraints.overlap,
-        paintExtent: math.min(childExtent, effectiveRemainingPaintExtent),
-        layoutExtent: layoutExtent,
-        maxPaintExtent: _videoHeight,
-        maxScrollObstructionExtent: _kMinExtent,
-        cacheExtent: layoutExtent > 0.0
-            ? -constraints.cacheOrigin + layoutExtent
-            : layoutExtent,
-        hasVisualOverflow: false,
-      );
+      if (isVertical) {
+        // The top inset is already outside this viewport. Even a nearly square
+        // window needs room below the player for the tabs and a scroll target.
+        videoHeight = math.max(
+          _kMinExtent,
+          (viewportHeight - _padding.bottom) * 0.65,
+        );
+        minVideoHeight = math.min(normalHeight, videoHeight);
+      } else {
+        videoHeight = minVideoHeight = normalHeight;
+      }
+      pinnedHeight = _isPlaying ? minVideoHeight : _kMinExtent;
     }
+    onPinnedHeight(pinnedHeight);
+
+    // Keep the reader's offset on play/resume. Only reveal enough of a
+    // collapsed player to satisfy the new minimum, without moving the list.
+    final maxScroll = videoHeight - pinnedHeight;
+    final offset = constraints.scrollOffset;
+    if (offset - maxScroll > precisionErrorTolerance) {
+      geometry = SliverGeometry(scrollOffsetCorrection: maxScroll - offset);
+      return;
+    }
+
+    final childExtent = math.max(pinnedHeight, videoHeight - offset);
+    child!.layout(
+      VideoBoxConstraints.tightFor(
+        width: width,
+        height: childExtent,
+        videoHeight: videoHeight,
+        minVideoHeight: minVideoHeight,
+      ),
+    );
+    final remaining = math.max(
+      0.0,
+      constraints.remainingPaintExtent - constraints.overlap,
+    );
+    final layoutExtent = clampDouble(videoHeight - offset, 0.0, remaining);
+    geometry = SliverGeometry(
+      scrollExtent: videoHeight,
+      paintOrigin: constraints.overlap,
+      paintExtent: math.min(childExtent, remaining),
+      layoutExtent: layoutExtent,
+      maxPaintExtent: videoHeight,
+      maxScrollObstructionExtent: pinnedHeight,
+      cacheExtent: layoutExtent > 0.0
+          ? -constraints.cacheOrigin + layoutExtent
+          : layoutExtent,
+    );
   }
 
   @override

@@ -54,7 +54,6 @@ import 'package:PiliPlus/services/download/download_service.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/connectivity_utils.dart';
 import 'package:PiliPlus/utils/extension/nested_scroll_ext.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/path_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
@@ -198,42 +197,12 @@ class VideoDetailController extends GetxController
   ScrollController? _scrollCtr;
   ScrollController get scrollCtr => _scrollCtr ??= ScrollController();
 
-  late double minVideoHeight;
-  late double maxVideoHeight;
-  late double videoHeight;
-  double? tmpVideoHeight;
-  late double lastPinnedHeight = maxVideoHeight;
-
-  void onSetVideoConstraints(
-    double videoHeight,
-    double minVideoHeight,
-    double maxVideoHeight,
-  ) {
-    this.videoHeight = videoHeight;
-    this.minVideoHeight = minVideoHeight;
-    this.maxVideoHeight = maxVideoHeight;
-  }
-
-  void refreshPage() {
-    scrollKey.currentState?.refresh();
-  }
-
   void animToTop([_]) {
     scrollKey.currentState?.animToTop();
   }
 
-  bool _needRefreshOnDimensionChanged(bool isVertical) {
-    if (isFullScreen) {
-      if (PlatformUtils.isMobile) {
-        plPlayerController.changeOrientation(isVertical: isVertical);
-      }
-      return false;
-    }
-    return true;
-  }
-
   @pragma('vm:notify-debugger-on-exception')
-  void _setVideoHeight() {
+  void _updateVideoOrientation() {
     try {
       var width = firstVideo.width;
       var height = firstVideo.height;
@@ -255,58 +224,10 @@ class VideoDetailController extends GetxController
         }
       }
       final newIsVertical = height > width;
-      if (_scrollCtr?.hasClients != true) {
-        videoHeight = newIsVertical ? maxVideoHeight : minVideoHeight;
-        if (isVertical.rawValue != newIsVertical) {
-          isVertical.value = newIsVertical;
-          _needRefreshOnDimensionChanged(newIsVertical);
-        }
-        return;
-      }
-      if (isVertical.rawValue != newIsVertical) {
-        isVertical.value = newIsVertical;
-        final newVideoHeight = newIsVertical ? maxVideoHeight : minVideoHeight;
-        if (videoHeight != newVideoHeight) {
-          if (newVideoHeight > videoHeight) {
-            // current minVideoHeight
-            videoHeight = maxVideoHeight;
-            if (_needRefreshOnDimensionChanged(newIsVertical)) {
-              tmpVideoHeight = maxVideoHeight;
-              refreshPage();
-            }
-          } else {
-            // current maxVideoHeight
-            final currentHeight = (maxVideoHeight - scrollCtr.offset)
-                .toPrecision(2);
-            double minVideoHeightPrecise = minVideoHeight.toPrecision(2);
-            if (currentHeight == minVideoHeightPrecise) {
-              videoHeight = minVideoHeight;
-              if (_needRefreshOnDimensionChanged(newIsVertical)) {
-                tmpVideoHeight = minVideoHeight;
-                refreshPage();
-              }
-            } else if (currentHeight < minVideoHeightPrecise) {
-              // expand
-              videoHeight = minVideoHeight;
-              if (_needRefreshOnDimensionChanged(newIsVertical)) {
-                tmpVideoHeight = minVideoHeight;
-                refreshPage();
-              }
-            } else {
-              // collapse
-              videoHeight = minVideoHeight;
-              if (_needRefreshOnDimensionChanged(newIsVertical)) {
-                tmpVideoHeight = minVideoHeight;
-                refreshPage();
-              }
-            }
-          }
-        }
-      } else {
-        if (scrollCtr.offset != 0 && autoPlay) {
-          tmpVideoHeight = maxVideoHeight;
-          refreshPage();
-        }
+      if (isVertical.rawValue == newIsVertical) return;
+      isVertical.value = newIsVertical;
+      if (isFullScreen && PlatformUtils.isMobile) {
+        plPlayerController.changeOrientation(isVertical: newIsVertical);
       }
     } catch (_) {}
   }
@@ -373,7 +294,7 @@ class VideoDetailController extends GetxController
       defaultST = Duration.zero;
     }
     data = PlayUrlModel(timeLength: entry.totalTimeMilli);
-    _setVideoHeight();
+    _updateVideoOrientation();
   }
 
   @override
@@ -982,7 +903,7 @@ class VideoDetailController extends GetxController
             codecs: 'avc1',
             quality: videoQuality,
           );
-          _setVideoHeight();
+          _updateVideoOrientation();
           currentDecodeFormats = VideoDecodeFormatType.AVC;
           currentVideoQa.value = videoQuality;
           await initPlayerIfNeeded(autoFullScreenFlag);
@@ -1023,7 +944,7 @@ class VideoDetailController extends GetxController
       firstVideo = targetVideo;
       currentDecodeFormats = targetDecode;
       currentVideoQa.value = VideoQuality.fromCode(targetQuality);
-      _setVideoHeight();
+      _updateVideoOrientation();
       videoUrl = VideoUtils.getCdnUrl(firstVideo.playUrls);
 
       AudioItem? firstAudio;

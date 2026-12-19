@@ -4,12 +4,13 @@
   "version": "2.2.1",
   "relationship": "vertical",
   "upstreamFixes": [
-    "history-row-overflow"
+    "history-row-overflow",
+    "portrait-video-comment-scrolling"
   ],
-  "improvementRevision": 1,
-  "revision": 14,
-  "displayVersion": "2.2.1.1",
-  "tag": "spy-v2.2.1.1-r14",
+  "improvementRevision": 2,
+  "revision": 15,
+  "displayVersion": "2.2.1.2",
+  "tag": "spy-v2.2.1.2-r15",
   "androidRenderer": "impeller",
   "androidVersionCode": 5681,
   "androidReleaseEnabled": true,

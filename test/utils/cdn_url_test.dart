@@ -134,10 +134,11 @@ void main() {
   );
 
   test('mirror selection uses HTTPS and preserves encoded URL bytes', () {
-    final source = cosov.replaceFirst('https:', 'http:') + '&x=a%2bb%3d';
+    const signed = '$cosov&x=a%2bb%3d';
+    final source = signed.replaceFirst('https:', 'http:');
     expect(
       VideoUtils.getCdnUrl([source], defaultCDNService: CDNService.hw),
-      cosov.replaceFirst('mirrorcosov', 'mirrorhw') + '&x=a%2bb%3d',
+      signed.replaceFirst('mirrorcosov', 'mirrorhw'),
     );
   });
 

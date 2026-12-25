@@ -31,6 +31,12 @@ abstract final class VideoUtils {
     r'^https?://(?:(?:(?:\d{1,3}\.){3}\d{1,3}|[^/]+\.mcdn\.bilivideo\.(?:com|cn|net))(?:\:\d{1,5})?/v\d/resource)',
   );
 
+  // A mirror needs its own HTTPS port, not the edge node's :4483.
+  // Replace only the origin so the signed path and query stay byte-for-byte.
+  static final _origin = RegExp(r'^https?://[^/?#]+');
+  static String _mirrorUrl(String url, String host) =>
+      url.replaceFirst(_origin, 'https://$host');
+
   static String getCdnUrl(
     Iterable<String> urls, {
     CDNService? defaultCDNService,
@@ -55,6 +61,7 @@ abstract final class VideoUtils {
 
     String? mcdnTf;
     String? mcdnUpgcxcode;
+    String? directResource;
 
     String last = '';
     for (final url in urls) {
@@ -69,7 +76,7 @@ abstract final class VideoUtils {
               (isAudio && disableAudioCDN)) {
             return url;
           }
-          return uri.replace(host: defaultCDNService.host).toString();
+          return _mirrorUrl(url, defaultCDNService.host!);
         }
       }
 
@@ -78,8 +85,14 @@ abstract final class VideoUtils {
         continue;
       }
 
-      // upos-\w*-302.* & bcache & mcdn host but upgcxcode path
-      if (url.contains('/upgcxcode/')) {
+      // New edge hosts also serve /v1/resource/upgcxcode/... URLs.
+      // These must keep their original host, port and signature.
+      final path = Uri.tryParse(url)?.path;
+      if (path != null && path.startsWith('/v1/resource/')) {
+        directResource ??= url;
+        continue;
+      }
+      if (path != null && path.startsWith('/upgcxcode/')) {
         mcdnUpgcxcode = url;
         continue;
       }
@@ -99,17 +112,19 @@ abstract final class VideoUtils {
       }
     }
 
-    return mcdnUpgcxcode == null
-        ? mcdnTf == null
-              ? last
-              : Uri(
-                  scheme: 'https',
-                  host: _proxyTf,
-                  queryParameters: {'url': mcdnTf},
-                ).toString()
-        : Uri.parse(mcdnUpgcxcode)
-              .replace(host: defaultCDNService.host ?? CDNService.ali.host)
-              .toString();
+    if (mcdnUpgcxcode != null) {
+      return _mirrorUrl(
+        mcdnUpgcxcode,
+        defaultCDNService.host ?? CDNService.ali.host!,
+      );
+    }
+    if (directResource != null) return directResource;
+    if (mcdnTf == null) return last;
+    return Uri(
+      scheme: 'https',
+      host: _proxyTf,
+      queryParameters: {'url': mcdnTf},
+    ).toString();
   }
 
   static String getLiveCdnUrl(CodecItem e, {int index = 0}) {

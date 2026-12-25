@@ -10,6 +10,12 @@ void main() {
       'https://upos-hz-mirrorakam.akamaized.net/upgcxcode/01/video.m4s'
       '?os=akam&upsig=akamai-signature&hdnts=exp%3D123~hmac%3Dabc&x=one%2btwo';
   const mcdn = 'https://example.mcdn.bilivideo.cn:4483/v1/resource/video.m4s';
+  const edge =
+      'https://a.edge.mountaintoys.cn:4483/upgcxcode/01/video.m4s'
+      '?os=mcdn&upsig=example&x=one%2btwo%3d';
+  const resource =
+      'https://b.edge.mountaintoys.cn:8082/v1/resource/upgcxcode/01/audio.m4s'
+      '?sign=example&x=one%2btwo%3d';
 
   setUp(() {
     VideoUtils.cdnService = CDNService.akamai;
@@ -66,6 +72,72 @@ void main() {
     expect(
       VideoUtils.getCdnUrl([cosov, akamai], defaultCDNService: CDNService.ali),
       Uri.parse(cosov).replace(host: CDNService.ali.host).toString(),
+    );
+  });
+
+  test('backup and custom mirrors drop the edge port on both tracks', () {
+    for (final audio in [false, true]) {
+      for (final cdn in [CDNService.backupUrl, CDNService.hw]) {
+        final source = audio ? edge.replaceFirst('video', 'audio') : edge;
+        final result = VideoUtils.getCdnUrl(
+          [mcdn, source, resource],
+          defaultCDNService: cdn,
+          isAudio: audio,
+        );
+        expect(
+          result,
+          source.replaceFirst(
+            'a.edge.mountaintoys.cn:4483',
+            cdn.host ?? CDNService.ali.host!,
+          ),
+        );
+        expect(Uri.parse(result).port, 443);
+      }
+    }
+  });
+
+  test('a signed resource stays intact without a usable mirror', () {
+    for (final cdn in [CDNService.backupUrl, CDNService.cos]) {
+      expect(
+        VideoUtils.getCdnUrl([resource], defaultCDNService: cdn),
+        resource,
+      );
+      expect(
+        VideoUtils.getCdnUrl([resource, mcdn], defaultCDNService: cdn),
+        resource,
+      );
+      expect(
+        VideoUtils.getCdnUrl([resource, cosov], defaultCDNService: cdn),
+        cdn == CDNService.backupUrl
+            ? cosov
+            : cosov.replaceFirst('mirrorcosov', 'mirrorcos'),
+      );
+    }
+  });
+
+  test(
+    'base URL keeps the edge port and a legacy relay still uses its proxy',
+    () {
+      expect(
+        VideoUtils.getCdnUrl([
+          edge,
+          cosov,
+        ], defaultCDNService: CDNService.baseUrl),
+        edge,
+      );
+      final relay = Uri.parse(
+        VideoUtils.getCdnUrl([mcdn], defaultCDNService: CDNService.backupUrl),
+      );
+      expect(relay.host, 'proxy-tf-all-ws.bilivideo.com');
+      expect(relay.queryParameters['url'], mcdn);
+    },
+  );
+
+  test('mirror selection uses HTTPS and preserves encoded URL bytes', () {
+    final source = cosov.replaceFirst('https:', 'http:') + '&x=a%2bb%3d';
+    expect(
+      VideoUtils.getCdnUrl([source], defaultCDNService: CDNService.hw),
+      cosov.replaceFirst('mirrorcosov', 'mirrorhw') + '&x=a%2bb%3d',
     );
   });
 
